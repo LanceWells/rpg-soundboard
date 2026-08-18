@@ -54,13 +54,31 @@ export abstract class ConfigStorage<T> {
    * {WHEN SETTING} - Sets the config. Will store the config to disk.
    */
   set Config(config: T) {
-    this._config = config
+    this._config = structuredClone(config)
     try {
       const configStr = JSON.stringify(config)
       fs.writeFileSync(this._configPath, configStr, { encoding: 'utf-8' })
     } catch (err) {
       console.error(err)
     }
+  }
+
+  /**
+   * Re-reads the config file from disk and refreshes the in-memory cache before returning it.
+   *
+   * {@link Config} is cached in memory, so a {@link ConfigStorage} instance won't see writes made
+   * by a *different* instance backed by the same file (e.g. the main process and the
+   * preload/renderer process each construct their own instance of the same config class). Callers
+   * that can't guarantee they hold the only instance should use this instead of {@link Config}.
+   */
+  reloadFromDisk(): T {
+    const loadedConfig = this._loadConfig()
+
+    if (loadedConfig !== null) {
+      this._config = loadedConfig
+    }
+
+    return this._config
   }
 
   private _loadConfig(): T | null {

@@ -1,6 +1,7 @@
 import { contextBridge, webUtils } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import { audioApi } from '../apis/audio/audioApi'
+import { settingsApi } from '../apis/settings/api'
 
 // Custom APIs for renderer
 const api = {}
@@ -13,6 +14,7 @@ if (process.contextIsolated) {
     contextBridge.exposeInMainWorld('electron', electronAPI)
     contextBridge.exposeInMainWorld('api', api)
     contextBridge.exposeInMainWorld('audio', audioApi)
+    contextBridge.exposeInMainWorld('settings', settingsApi)
     contextBridge.exposeInMainWorld('electronApi', {
       getFilePath(file: File) {
         const path = webUtils.getPathForFile(file)
@@ -30,4 +32,6 @@ if (process.contextIsolated) {
   window.api = api
   // @ts-ignore (define in dts)
   window.audio = audioApi
+  // @ts-ignore (define in dts)
+  window.settings = settingsApi
 }

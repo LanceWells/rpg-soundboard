@@ -1,10 +1,10 @@
 import path from 'node:path'
 import { SupportedFileTypes } from '../supportedFileTypes'
 import { AudProtocolPrefix } from '../../audProtocol/aud'
-import { GetAppDataPath } from '../../../utils/paths'
 import ffmpeg from 'fluent-ffmpeg'
 import { Stream } from 'node:stream'
 import { ISounds } from '../types/sounds'
+import { SettingsConfig } from '../../settings/config'
 
 const ffmpegPath = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked')
 ffmpeg.setFfmpegPath(ffmpegPath)
@@ -14,7 +14,7 @@ export const SoundsAudioAPI: ISounds = {
    * @inheritdoc
    */
   Preview: async function (request) {
-    const appDataDir = GetAppDataPath()
+    const appDataDir = SettingsConfig.Config.audioStorageFolder
     const actualPath = request.effect.path.startsWith(AudProtocolPrefix)
       ? request.effect.path.replace(`${AudProtocolPrefix}://`, appDataDir + '/')
       : request.effect.path

@@ -13,6 +13,14 @@ declare module '@tanstack/react-router' {
   }
 }
 
+declare module 'react' {
+  interface InputHTMLAttributes<T> {
+    // "Non-standard" option to allow folder selection. However, this has been supported in all
+    // browsers for some time, and particularly so in chromium, which we're targeting specifically.
+    webkitdirectory?: string
+  }
+}
+
 /**
  * Root application layout that mounts the TanStack Router and provides the two-column grid shell.
  */

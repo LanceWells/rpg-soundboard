@@ -4,7 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { AudProtocolPrefix } from '../apis/audProtocol/aud'
 import url from 'url'
-import { GetAppDataPath } from '../utils/paths'
+import { SettingsConfig } from '../apis/settings/config'
 
 function createWindow(): void {
   // Create the browser window.
@@ -74,8 +74,8 @@ app.whenReady().then(async () => {
   // HMR websocket/eval, while the packaged build should be locked down to 'self'.
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     const csp = is.dev
-      ? "default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-eval' http://localhost:*; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:* ws://localhost:*"
-      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"
+      ? "default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* ws://localhost:*"
+      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'"
 
     callback({
       responseHeaders: {
@@ -88,7 +88,10 @@ app.whenReady().then(async () => {
   // Add a protocol to access local files on the host machine.
   protocol.handle('aud', (request) => {
     const filePath = request.url.slice(`${AudProtocolPrefix}://`.length)
-    const configFilePath = GetAppDataPath()
+    // The renderer's copy of SettingsConfig is a separate instance backed by the same file (it
+    // updates in response to changes made via the Settings page), so re-read from disk here
+    // rather than trusting this instance's cache, which would otherwise go stale until restart.
+    const configFilePath = SettingsConfig.reloadFromDisk().audioStorageFolder
     const pathWithDir = join(configFilePath, filePath)
     const pathToFileUrl = url.pathToFileURL(pathWithDir)
 

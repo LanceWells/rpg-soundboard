@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Route as CreateSoundRoute } from '@renderer/routes/sound/create'
 import { Route as BoardRoute } from '@renderer/routes/'
 import { Route as BulkUploadRoute } from '@renderer/routes/sound/bulkUpload'
+import { Route as SettingsRoute } from '@renderer/routes/settings'
 import { Playback } from '../playback/playback'
 import { SearchBox } from '../search/search'
 import { SearchPins } from '../search/pins'
@@ -42,6 +43,9 @@ export function Nav() {
         </li>
         <li>
           <Link to={BulkUploadRoute.fullPath}>Bulk Upload</Link>
+        </li>
+        <li>
+          <Link to={SettingsRoute.fullPath}>Settings</Link>
         </li>
       </ul>
       <Playback />

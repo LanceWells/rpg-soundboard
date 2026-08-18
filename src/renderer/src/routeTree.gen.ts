@@ -9,11 +9,17 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SoundCreateRouteImport } from './routes/sound/create'
 import { Route as SoundBulkUploadRouteImport } from './routes/sound/bulkUpload'
 import { Route as SoundGroupIdEditRouteImport } from './routes/sound/$groupId/edit'
 
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -37,12 +43,14 @@ const SoundGroupIdEditRoute = SoundGroupIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRoute
   '/sound/bulkUpload': typeof SoundBulkUploadRoute
   '/sound/create': typeof SoundCreateRoute
   '/sound/$groupId/edit': typeof SoundGroupIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRoute
   '/sound/bulkUpload': typeof SoundBulkUploadRoute
   '/sound/create': typeof SoundCreateRoute
   '/sound/$groupId/edit': typeof SoundGroupIdEditRoute
@@ -50,6 +58,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/settings': typeof SettingsRoute
   '/sound/bulkUpload': typeof SoundBulkUploadRoute
   '/sound/create': typeof SoundCreateRoute
   '/sound/$groupId/edit': typeof SoundGroupIdEditRoute
@@ -58,14 +67,21 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/settings'
     | '/sound/bulkUpload'
     | '/sound/create'
     | '/sound/$groupId/edit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sound/bulkUpload' | '/sound/create' | '/sound/$groupId/edit'
+  to:
+    | '/'
+    | '/settings'
+    | '/sound/bulkUpload'
+    | '/sound/create'
+    | '/sound/$groupId/edit'
   id:
     | '__root__'
     | '/'
+    | '/settings'
     | '/sound/bulkUpload'
     | '/sound/create'
     | '/sound/$groupId/edit'
@@ -73,6 +89,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SettingsRoute: typeof SettingsRoute
   SoundBulkUploadRoute: typeof SoundBulkUploadRoute
   SoundCreateRoute: typeof SoundCreateRoute
   SoundGroupIdEditRoute: typeof SoundGroupIdEditRoute
@@ -80,6 +97,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -113,6 +137,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SettingsRoute: SettingsRoute,
   SoundBulkUploadRoute: SoundBulkUploadRoute,
   SoundCreateRoute: SoundCreateRoute,
   SoundGroupIdEditRoute: SoundGroupIdEditRoute,
