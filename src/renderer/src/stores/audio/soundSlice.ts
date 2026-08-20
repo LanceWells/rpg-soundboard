@@ -10,7 +10,7 @@ import { ManagerListenerType } from '@renderer/rpgAudioEngine/manager/abstractSo
  */
 export interface SoundSlice {
   playGroup: (groupID: GroupID) => Promise<void>
-  stopGroup: (groupID: GroupID) => void
+  stopGroup: (groupID: GroupID) => Promise<void>
   getSounds: (groupID: GroupID) => Promise<GetSoundsResponse>
   playingGroups: GroupID[]
   activeSoundtrack: SoundTrackDetails | null
@@ -59,12 +59,15 @@ export const createSoundSlice: StateCreator<SoundSlice & GroupSlice, [], [], Sou
   async playGroup(groupID) {
     get().soundscape.play(groupID)
   },
-  stopGroup(groupID) {
-    get().soundscape.stop(groupID)
+  async stopGroup(groupID) {
+    await get().soundscape.stop(groupID)
   }
 })
 
-function handleAlbumUpdate(mgr: Conductor, set: StoreApi<SoundSlice & GroupSlice>['setState']) {
+async function handleAlbumUpdate(
+  mgr: Conductor,
+  set: StoreApi<SoundSlice & GroupSlice>['setState']
+) {
   const id = mgr.ActiveSoundtrackID
   if (id === null) {
     set({
@@ -73,7 +76,7 @@ function handleAlbumUpdate(mgr: Conductor, set: StoreApi<SoundSlice & GroupSlice
     return
   }
 
-  const { group } = window.audio.Groups.Get({ groupID: id })
+  const { group } = await window.audio.Groups.Get({ groupID: id })
   if (group === undefined) {
     set({
       activeSoundtrack: null

@@ -35,8 +35,7 @@ export function FileSelectInput(props: FileSelectInputProps) {
     }
 
     const newFile = e.target.files.item(0)!
-    const { webUtils } = require('electron')
-    const newPath = webUtils.getPathForFile(newFile)
+    const newPath = window.electronApi.getFilePath(newFile)
 
     effects.append({
       path: newPath,

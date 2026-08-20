@@ -43,10 +43,10 @@ export class Conductor implements IRpgAudioManager {
     return effectIDs.concat(musicIDs)
   }
 
-  stop(groupID: GroupID): void {
-    const group = window.audio.Groups.Get({
+  async stop(groupID: GroupID): Promise<void> {
+    const { group } = await window.audio.Groups.Get({
       groupID
-    }).group
+    })
 
     if (group === undefined) {
       console.warn(`Could not find a group with ID ${groupID}.`)
@@ -54,16 +54,16 @@ export class Conductor implements IRpgAudioManager {
     }
 
     if (group.variant === 'Soundtrack') {
-      this._soundtracks.stop(groupID)
+      await this._soundtracks.stop(groupID)
     } else {
-      this._soundEffects.stop(groupID)
+      await this._soundEffects.stop(groupID)
     }
   }
 
   async play(groupID: GroupID): Promise<void> {
-    const group = window.audio.Groups.Get({
+    const { group } = await window.audio.Groups.Get({
       groupID
-    }).group
+    })
 
     if (group === undefined) {
       console.warn(`Could not find a group with ID ${groupID}.`)

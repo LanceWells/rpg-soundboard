@@ -188,24 +188,24 @@ describe('SoundscapeManager', () => {
   // ------ stop ------
 
   describe('stop', () => {
-    it('warns and returns when the group is not found', () => {
+    it('warns and returns when the group is not found', async () => {
       mockAudio.Groups.Get.mockReturnValue({ group: undefined })
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-      mgr.stop(GRP_EFFECT)
+      await mgr.stop(GRP_EFFECT)
       expect(warn).toHaveBeenCalled()
       warn.mockRestore()
     })
 
-    it('routes a Soundtrack group to the soundtrack manager', () => {
+    it('routes a Soundtrack group to the soundtrack manager', async () => {
       mockAudio.Groups.Get.mockReturnValue({ group: { id: GRP_SOUNDTRACK, variant: 'Soundtrack' } })
-      mgr.stop(GRP_SOUNDTRACK)
+      await mgr.stop(GRP_SOUNDTRACK)
       expect(soundtrack.stop).toHaveBeenCalledWith(GRP_SOUNDTRACK)
       expect(effects.stop).not.toHaveBeenCalled()
     })
 
-    it('routes a non-Soundtrack group to the effects manager', () => {
+    it('routes a non-Soundtrack group to the effects manager', async () => {
       mockAudio.Groups.Get.mockReturnValue({ group: { id: GRP_EFFECT, variant: 'Default' } })
-      mgr.stop(GRP_EFFECT)
+      await mgr.stop(GRP_EFFECT)
       expect(effects.stop).toHaveBeenCalledWith(GRP_EFFECT)
       expect(soundtrack.stop).not.toHaveBeenCalled()
     })

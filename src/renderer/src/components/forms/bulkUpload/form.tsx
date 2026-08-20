@@ -59,8 +59,7 @@ export function BulkUploadFiles() {
     }
 
     const acceptedFilesAsButtons: BulkButtonStates = files.reduce<BulkButtonStates>((acc, curr) => {
-      const { webUtils } = require('electron')
-      const path = webUtils.getPathForFile(curr)
+      const path = window.electronApi.getFilePath(curr)
       const nonNumberedName = curr.name
         // Extension
         .replace(/\.[\w]+/g, '')

@@ -17,8 +17,10 @@ export type IconLookupProps = {
 export function IconLookup(props: IconLookupProps) {
   const { className, fgColor, onClick } = props
 
-  const onSearch = (searchText: string) =>
-    window.audio.Icons.Search({ search: searchText }).icons.map((i) => ({
+  const onSearch = async (searchText: string) => {
+    const { icons } = await window.audio.Icons.Search({ search: searchText })
+
+    return icons.map((i) => ({
       icon: {
         foregroundColor: fgColor,
         name: i.name,
@@ -27,6 +29,7 @@ export function IconLookup(props: IconLookupProps) {
       onClick,
       key: i.name
     })) as (IconPreviewProps & JSX.IntrinsicAttributes)[]
+  }
 
   return (
     <VirtualizedSearch

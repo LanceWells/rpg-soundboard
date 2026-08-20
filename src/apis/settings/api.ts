@@ -14,3 +14,7 @@ export const settingsApi: ISettingsApi = {
     SettingsConfig.Config = newSettings
   }
 }
+
+// TODO: wire this up to `UpdateSettings` to migrate audio files when `audioStorageFolder`
+// changes. Deferred - not part of the current isolation/IPC migration.
+export function MoveSounds() {}

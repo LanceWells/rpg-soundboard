@@ -1,10 +1,11 @@
-import { app, shell, BrowserWindow, ipcMain, protocol, net, session } from 'electron'
+import { app, shell, BrowserWindow, protocol, net, session } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { AudProtocolPrefix } from '../apis/audProtocol/aud'
 import url from 'url'
 import { SettingsConfig } from '../apis/settings/config'
+import { registerAllIpcHandlers } from './ipc'
 
 function createWindow(): void {
   // Create the browser window.
@@ -16,9 +17,9 @@ function createWindow(): void {
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-      nodeIntegration: true,
-      contextIsolation: false
+      sandbox: true,
+      nodeIntegration: false,
+      contextIsolation: true
     }
   })
 
@@ -73,9 +74,13 @@ app.whenReady().then(async () => {
   // via a <meta> tag in index.html) because dev needs to allow the Vite dev server's
   // HMR websocket/eval, while the packaged build should be locked down to 'self'.
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    // connect-src needs `data:` because sound-effect previews are fetched/decoded as
+    // `data:audio/...;base64,...` URLs (see SoundsAudioAPI.Preview) rather than served through the
+    // `aud://` protocol - `aud://` is registered with `bypassCSP: true`, so it never needed this,
+    // but plain `data:` URLs still go through the normal fetch/CSP pipeline.
     const csp = is.dev
-      ? "default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://localhost:* ws://localhost:*"
-      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'"
+      ? "default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' data: http://localhost:* ws://localhost:*"
+      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' data:"
 
     callback({
       responseHeaders: {
@@ -98,8 +103,7 @@ app.whenReady().then(async () => {
     return net.fetch(pathToFileUrl.toString(), { headers: request.headers })
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
+  registerAllIpcHandlers()
 
   createWindow()
 

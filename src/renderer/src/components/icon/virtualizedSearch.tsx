@@ -1,4 +1,4 @@
-import { ComponentType, CSSProperties, JSX, useMemo, useRef, useState } from 'react'
+import { ComponentType, CSSProperties, JSX, useEffect, useRef, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { twMerge } from 'tailwind-merge'
@@ -8,7 +8,11 @@ import { twMerge } from 'tailwind-merge'
  */
 export type VirtualizedSearchProps<T extends JSX.IntrinsicAttributes & { style: CSSProperties }> = {
   className?: string
-  onSearch: (searchText: string) => T[]
+  /**
+   * May return results directly or a `Promise` of them (e.g. when the search itself goes through
+   * `window.audio`, which crosses IPC).
+   */
+  onSearch: (searchText: string) => T[] | Promise<T[]>
   RenderItem: ComponentType<T>
   estimateSize: (index: number) => number
 }
@@ -24,10 +28,24 @@ export default function VirtualizedSearch<
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebounce(search, 500)
   const parentRef = useRef<HTMLDivElement | null>(null)
+  const [searchItems, setSearchItems] = useState<T[]>([])
 
-  const searchItems = useMemo(() => {
+  useEffect(() => {
+    let cancelled = false
+
     parentRef.current?.scrollTo({ top: 0 })
-    return onSearch(debouncedSearch)
+    Promise.resolve(onSearch(debouncedSearch)).then((results) => {
+      if (!cancelled) {
+        setSearchItems(results)
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+    // Intentionally excludes `onSearch` - callers pass a new closure every render, and
+    // re-searching should only happen when the (debounced) query text changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch])
 
   const rowVirtualizer = useVirtualizer({

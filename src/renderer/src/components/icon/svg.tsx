@@ -36,6 +36,8 @@ export function GroupSvgIcon(props: GroupSvgIconProps) {
       return
     }
 
+    let cancelled = false
+
     iCtx.imageSmoothingEnabled = false
     iCtx.imageSmoothingQuality = 'low'
     ctx.imageSmoothingEnabled = false
@@ -43,43 +45,64 @@ export function GroupSvgIcon(props: GroupSvgIconProps) {
 
     ctx.canvas.style.imageRendering = 'pixelated'
 
-    const iconBody = window.audio.Icons.GetIcon({ iconName: icon.name ?? 'moon' }).icon!.body
+    // window.audio crosses IPC, so fetching the icon body is asynchronous - the effect below is
+    // guarded with `cancelled` so a stale response can't draw over a newer icon if this effect
+    // re-runs (e.g. `icon.name` changes) before the previous fetch resolves.
+    window.audio.Icons.GetIcon({ iconName: icon.name ?? 'moon' }).then(({ icon: iconResp }) => {
+      if (cancelled) {
+        return
+      }
 
-    const dataurl = svgToData(iconBody)
+      if (iconResp === undefined) {
+        // No matching icon - leave the skeleton showing rather than drawing a broken canvas.
+        console.warn(`Could not find an icon named "${icon.name}".`)
+        return
+      }
 
-    const svgImg = new Image()
+      const dataurl = svgToData(iconResp.body)
 
-    svgImg.height = 48
-    svgImg.width = 48
-    svgImg.style.imageRendering = 'pixelated'
+      const svgImg = new Image()
 
-    const onload = () => {
-      iCtx.reset()
-      iCtx.clearRect(0, 0, iCtx.canvas.width, iCtx.canvas.height)
-      iCtx.imageSmoothingEnabled = false
+      svgImg.height = 48
+      svgImg.width = 48
+      svgImg.style.imageRendering = 'pixelated'
 
-      ctx.reset()
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
-      ctx.imageSmoothingEnabled = false
+      const onload = () => {
+        if (cancelled) {
+          return
+        }
 
-      iCtx.drawImage(svgImg, 0, 0, 24, 24)
-      const imgBitmap = iCtx.canvas.transferToImageBitmap()
+        iCtx.reset()
+        iCtx.clearRect(0, 0, iCtx.canvas.width, iCtx.canvas.height)
+        iCtx.imageSmoothingEnabled = false
 
-      ctx.transform(9, 0, 0, 9, 0, 0)
-      ctx.drawImage(imgBitmap, 2, 2, 24, 24)
-      imgBitmap.close()
+        ctx.reset()
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+        ctx.imageSmoothingEnabled = false
 
-      ctx.globalCompositeOperation = 'source-in'
-      ctx.fillStyle = icon.foregroundColor
-      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+        iCtx.drawImage(svgImg, 0, 0, 24, 24)
+        const imgBitmap = iCtx.canvas.transferToImageBitmap()
 
-      setIsLoading(false)
-      svgImg.removeEventListener('load', onload)
+        ctx.transform(9, 0, 0, 9, 0, 0)
+        ctx.drawImage(imgBitmap, 2, 2, 24, 24)
+        imgBitmap.close()
+
+        ctx.globalCompositeOperation = 'source-in'
+        ctx.fillStyle = icon.foregroundColor
+        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+
+        setIsLoading(false)
+        svgImg.removeEventListener('load', onload)
+      }
+
+      svgImg.addEventListener('load', onload)
+
+      svgImg.src = dataurl
+    })
+
+    return () => {
+      cancelled = true
     }
-
-    svgImg.addEventListener('load', onload)
-
-    svgImg.src = dataurl
   }, [icon.foregroundColor, icon.name, canvasRef.current, canvasRef.current?.getContext('2d')])
 
   const [r, g, b] = [

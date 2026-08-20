@@ -12,7 +12,7 @@ export type FormInput = {
 function RouteComponent() {
   const methods = useForm<FormInput>({
     defaultValues: async () => {
-      const settings = window.settings.FetchSettings()
+      const settings = await window.settings.FetchSettings()
       return {
         dataPath: settings.audioStorageFolder
       }
@@ -20,8 +20,8 @@ function RouteComponent() {
   })
 
   const onSubmit = async (data: FormInput) => {
-    const currentSettings = window.settings.FetchSettings()
-    window.settings.UpdateSettings({
+    const currentSettings = await window.settings.FetchSettings()
+    await window.settings.UpdateSettings({
       ...currentSettings,
       audioStorageFolder: data.dataPath
     })

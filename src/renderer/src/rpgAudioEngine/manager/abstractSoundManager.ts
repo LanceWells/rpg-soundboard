@@ -42,7 +42,7 @@ export abstract class AbstractSoundManager<TContainer extends ISoundContainer>
     this._anySoundsStartedListeners.forEach((l) => l(this))
   }
 
-  stop(groupID: GroupID) {
+  async stop(groupID: GroupID): Promise<void> {
     if (!this._activeSounds.has(groupID)) {
       console.warn(`Tried to stop a group with ID ${groupID}, but it didn't have a reference.`)
       return
