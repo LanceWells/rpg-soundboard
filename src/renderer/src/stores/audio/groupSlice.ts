@@ -13,6 +13,7 @@ import { isSourceGroup } from '@renderer/utils/typePredicates'
 import fuse from 'fuse.js'
 import { ColorOptions } from '@renderer/components/forms/sound/types'
 import { SoundVariants } from 'src/apis/audio/types/soundVariants'
+import { SoundSlice } from './soundSlice'
 
 /**
  * Enumeration of the available sort field keys.
@@ -68,6 +69,7 @@ export interface GroupSlice {
   getGroupSource: (groupID: GroupID) => SoundGroupSource
   addGroup: IAudioRendererApi['Groups']['Create']
   addSequence: IAudioRendererApi['Groups']['CreateSequence']
+  addBulkGroups: IAudioRendererApi['Groups']['CreateBulk']
   updateGroup: IAudioRendererApi['Groups']['Update']
   updateSequencePartial: (
     groupID: GroupID,
@@ -95,7 +97,10 @@ export interface GroupSlice {
  * re-fetching over IPC, since they're used as synchronous selectors (e.g. inside `useMemo`) in
  * several components.
  */
-export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (set, get) => ({
+export const createGroupSlice: StateCreator<GroupSlice & SoundSlice, [], [], GroupSlice> = (
+  set,
+  get
+) => ({
   groups: [],
   soughtGroups: [],
   pinnedSearches: [],
@@ -136,6 +141,16 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
     get().updateSorting()
 
     return newGroup
+  },
+  async addBulkGroups(req) {
+    const result = await window.audio.Groups.CreateBulk(req)
+
+    set({
+      groups: (await window.audio.Groups.GetAll()).groups
+    })
+    get().updateSorting()
+
+    return result
   },
   async deleteGroup(id) {
     await window.audio.Groups.Delete({
@@ -243,8 +258,20 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
       ? filteredGroups.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type))
       : filteredGroups
 
+    // Show any groups that are playing that aren't actively shown by the current search/filter
+    // criteria.
+    const filteredGroupIDs = new Set(filteredGroups.map((g) => g.id))
+    const playingGroupObjs = get().groups.filter(
+      (g) => get().playingGroups.includes(g.id) && !filteredGroupIDs.has(g.id)
+    )
+    const sortedPlayingGroups = sorting.sorting
+      ? playingGroupObjs.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type))
+      : playingGroupObjs
+
+    const groupsToShow = [...sortedPlayingGroups, ...sortedGroups]
+
     set({
-      soughtGroups: sortedGroups
+      soughtGroups: groupsToShow
     })
   },
   async updatePinnedSearches(newSearches) {

@@ -74,6 +74,14 @@ app.whenReady().then(async () => {
   // via a <meta> tag in index.html) because dev needs to allow the Vite dev server's
   // HMR websocket/eval, while the packaged build should be locked down to 'self'.
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    // DevTools' own UI is served from the devtools:// scheme but shares this same default
+    // session, so without this guard our CSP gets slapped onto its internal resources too and
+    // silently breaks it (it never finishes opening - no window, no error, nothing to toggle).
+    if (details.url.startsWith('devtools://')) {
+      callback({ responseHeaders: details.responseHeaders })
+      return
+    }
+
     // connect-src needs `data:` because sound-effect previews are fetched/decoded as
     // `data:audio/...;base64,...` URLs (see SoundsAudioAPI.Preview) rather than served through the
     // `aud://` protocol - `aud://` is registered with `bypassCSP: true`, so it never needed this,

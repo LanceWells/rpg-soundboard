@@ -39,8 +39,8 @@ export const createSoundSlice: StateCreator<SoundSlice & GroupSlice, [], [], Sou
 ) => ({
   soundscape: new Conductor()
     .on(ManagerListenerType.PlayNext, (mgr) => handleAlbumUpdate(mgr, set))
-    .on(ManagerListenerType.AnySoundsStopped, (mgr) => updatePlayingGroups(mgr, set))
-    .on(ManagerListenerType.AnySoundsStarted, (mgr) => updatePlayingGroups(mgr, set))
+    .on(ManagerListenerType.AnySoundsStopped, (mgr) => updatePlayingGroups(mgr, set, get))
+    .on(ManagerListenerType.AnySoundsStarted, (mgr) => updatePlayingGroups(mgr, set, get))
     .on(ManagerListenerType.EffectUpdated, (mgr) => handleAlbumUpdate(mgr, set)),
   playingGroups: [],
   isInCave: false,
@@ -103,8 +103,13 @@ async function handleAlbumUpdate(
   })
 }
 
-function updatePlayingGroups(mgr: Conductor, set: StoreApi<SoundSlice & GroupSlice>['setState']) {
+function updatePlayingGroups(
+  mgr: Conductor,
+  set: StoreApi<SoundSlice & GroupSlice>['setState'],
+  get: StoreApi<SoundSlice & GroupSlice>['getState']
+) {
   set({
     playingGroups: mgr.playingGroups()
   })
+  get().updateSorting()
 }

@@ -13,6 +13,7 @@ type MockAudio = {
     GetPinnedSearches: ReturnType<typeof vi.fn>
     Get: ReturnType<typeof vi.fn>
     Create: ReturnType<typeof vi.fn>
+    CreateBulk: ReturnType<typeof vi.fn>
     CreateSequence: ReturnType<typeof vi.fn>
     Update: ReturnType<typeof vi.fn>
     UpdateSequence: ReturnType<typeof vi.fn>
@@ -58,6 +59,7 @@ beforeEach(() => {
       GetPinnedSearches: vi.fn().mockResolvedValue({ pinnedSearches: [] }),
       Get: vi.fn(),
       Create: vi.fn(),
+      CreateBulk: vi.fn(),
       CreateSequence: vi.fn(),
       Update: vi.fn(),
       UpdateSequence: vi.fn(),
@@ -201,6 +203,27 @@ describe('GroupSlice', () => {
 
       expect(mockAudio.Groups.Create).toHaveBeenCalledTimes(1)
       expect(store.getState().groups).toHaveLength(1)
+    })
+  })
+
+  describe('addBulkGroups()', () => {
+    it('calls window.audio.Groups.CreateBulk and refreshes groups - regression test: the board used to only pick up bulk-created groups after an app restart, since bulkUpload/form.tsx called window.audio.Groups.CreateBulk directly instead of going through the store', async () => {
+      const g1 = makeGroup(makeGroupId(1))
+      const g2 = makeGroup(makeGroupId(2))
+      const store = createStore()
+      mockAudio.Groups.CreateBulk.mockResolvedValue({})
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g1, g2] })
+
+      await store.getState().addBulkGroups({
+        commonTags: ['tag'],
+        groups: []
+      })
+
+      expect(mockAudio.Groups.CreateBulk).toHaveBeenCalledWith({
+        commonTags: ['tag'],
+        groups: []
+      })
+      expect(store.getState().groups).toHaveLength(2)
     })
   })
 

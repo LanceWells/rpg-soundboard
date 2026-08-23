@@ -1,7 +1,7 @@
+import { ProgressState, useSettingsStore } from '@renderer/stores/settings/settingsStore'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { MoveSoundsProgress } from 'src/apis/settings/types/moveSounds'
 
 export const Route = createFileRoute('/settings')({
   component: RouteComponent
@@ -11,11 +11,13 @@ export type FormInput = {
   dataPath: string
 }
 
-const ACTIVE_PHASES: MoveSoundsProgress['phase'][] = ['copying', 'validating', 'deleting']
-
 function RouteComponent() {
-  const [progress, setProgress] = useState<MoveSoundsProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { isMoving, update } = useSettingsStore()
+
+  useEffect(() => {
+    return window.settings.OnUpdateSettingsProgress((newProgress) => update(newProgress))
+  }, [])
 
   const methods = useForm<FormInput>({
     defaultValues: async () => {
@@ -25,12 +27,6 @@ function RouteComponent() {
       }
     }
   })
-
-  useEffect(() => {
-    return window.settings.OnUpdateSettingsProgress(setProgress)
-  }, [])
-
-  const isMoving = progress !== null && ACTIVE_PHASES.includes(progress.phase)
 
   const onSubmit = async (data: FormInput) => {
     setError(null)
@@ -84,15 +80,13 @@ function RouteComponent() {
             type="button"
             disabled={isMoving}
             onClick={onBrowse}
-            className="btn"
+            className="btn btn-secondary"
           >
             Browse...
           </button>
         </div>
         <input type="submit" disabled={isMoving} className="btn btn-primary" value="Save" />
-        {progress && (isMoving || progress.phase === 'complete') && (
-          <MoveProgress progress={progress} />
-        )}
+        <MoveProgressContainer />
         {error && (
           <p role="alert" className="text-error">
             {error}
@@ -103,31 +97,79 @@ function RouteComponent() {
   )
 }
 
-type MoveProgressProps = {
-  progress: MoveSoundsProgress
-}
-
 /**
  * Shows a phase + file-count readout while a sound-file move (triggered by changing
  * `audioStorageFolder`) is in flight, or a brief confirmation once it's done.
  */
-function MoveProgress(props: MoveProgressProps) {
-  const { progress } = props
+function MoveProgressContainer() {
+  const { phase, allStates } = useSettingsStore()
 
-  if (progress.phase === 'complete') {
-    return <p>Done - moved {progress.totalFiles} sound file(s) to the new folder.</p>
+  if (phase === 'noop') {
+    return null
   }
 
-  const count =
-    progress.phase === 'copying'
-      ? progress.copiedFiles
-      : progress.phase === 'validating'
-        ? progress.validatedFiles
-        : progress.deletedFiles
+  if (phase === 'complete') {
+    return <p>Done - moved file(s) to the new folder.</p>
+  }
 
   return (
-    <p>
-      {progress.phase} sound files: {count} / {progress.totalFiles}
-    </p>
+    <div className="flex flex-col w-96 items-center gap-2">
+      <MoveProgress progress={allStates.copying} title="Copied Files" />
+      <MoveProgress progress={allStates.validating} title="Validated Files" />
+      <MoveProgress progress={allStates.deleting} title="Deleted Files" />
+    </div>
+  )
+}
+
+type MoveProgressProps = {
+  title: string
+  progress: ProgressState
+}
+
+function MoveProgress(props: MoveProgressProps) {
+  const { title, progress } = props
+
+  const progressText = progress.isDone ? '(Done!)' : `(${progress.amount} / ${progress.total})`
+
+  return (
+    <div
+      className={`
+        grid
+        items-baseline
+        gap-x-4
+        w-full
+        grid-cols-[1fr_24px]
+        [grid-template-areas:"text_text"_"progress_status"]
+    `}
+    >
+      <p className="[grid-area:text]">
+        {title} {progressText}
+      </p>
+      <MoveProgressBar progress={progress} />
+    </div>
+  )
+}
+
+type MoveProgressBarProps = {
+  progress: ProgressState
+}
+
+function MoveProgressBar(props: MoveProgressBarProps) {
+  const { progress } = props
+  if (progress.isDone) {
+    return (
+      <>
+        <progress className="progress [grid-area:progress]" value={100} max="100" />
+        <span className={`[grid-area:status]`}>✅</span>
+      </>
+    )
+  }
+
+  const percentage = (progress.amount / progress.total) * 100
+  return (
+    <>
+      <progress className="progress [grid-area:progress]" value={percentage} max="100" />
+      <span className={`[grid-area:status]`}>⌛</span>
+    </>
   )
 }
