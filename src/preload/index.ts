@@ -1,6 +1,7 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { IAudioRendererApi } from '../apis/audio/rendererInterface'
 import type { ISettingsRendererApi } from '../apis/settings/rendererApi'
+import type { MoveSoundsProgress } from '../apis/settings/types/moveSounds'
 
 /**
  * Renderer-facing `window.audio` bridge. Every method is a thin `ipcRenderer.invoke` wrapper over
@@ -38,17 +39,28 @@ const audio: IAudioRendererApi = {
  */
 const settings: ISettingsRendererApi = {
   FetchSettings: () => ipcRenderer.invoke('settings:fetch'),
-  UpdateSettings: (newSettings) => ipcRenderer.invoke('settings:update', newSettings)
+  UpdateSettings: (newSettings) => ipcRenderer.invoke('settings:update', newSettings),
+  OnUpdateSettingsProgress: (callback) => {
+    const listener = (_event: IpcRendererEvent, progress: MoveSoundsProgress) => callback(progress)
+    ipcRenderer.on('settings:update-progress', listener)
+    return () => ipcRenderer.removeListener('settings:update-progress', listener)
+  }
 }
 
 /**
- * Bridge for the handful of `webUtils` calls the renderer needs (resolving a real filesystem path
- * for a `File` picked via an `<input type="file">`) - `webUtils` isn't otherwise reachable from a
- * sandboxed, non-Node-integrated renderer.
+ * Bridge for the handful of Electron utilities the renderer needs directly: resolving a real
+ * filesystem path for a `File` picked via an `<input type="file">` (`webUtils` isn't otherwise
+ * reachable from a sandboxed, non-Node-integrated renderer), and opening the native folder-picker
+ * dialog (a `<input webkitdirectory>` can't represent an empty folder at all, and only ever hands
+ * back the files found inside a folder rather than the folder itself - `dialog.showOpenDialog` is
+ * main-process-only, hence the IPC round trip here instead of a direct preload call).
  */
 const electronApi = {
   getFilePath(file: File) {
     return webUtils.getPathForFile(file)
+  },
+  pickFolder(): Promise<string | null> {
+    return ipcRenderer.invoke('electron:pick-folder')
   }
 }
 

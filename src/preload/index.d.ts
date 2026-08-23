@@ -11,6 +11,12 @@ declare global {
        * @param file The file to resolve a path for.
        */
       getFilePath(file: File): string
+
+      /**
+       * Opens the native OS folder-picker dialog.
+       * @returns The chosen folder's absolute path, or `null` if the dialog was cancelled.
+       */
+      pickFolder(): Promise<string | null>
     }
   }
 }
