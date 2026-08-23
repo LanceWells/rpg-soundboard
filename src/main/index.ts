@@ -70,6 +70,15 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  // Grant media permission so `navigator.mediaDevices.enumerateDevices()` returns real device
+  // labels (they stay blank until permission is granted at least once) - needed for the output
+  // device pickers in Settings. Safe to blanket-grant: this app never loads remote/arbitrary
+  // content in this window (external links are redirected to the OS browser above).
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(permission === 'media')
+  })
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission) => permission === 'media')
+
   // Set a Content-Security-Policy on every response. This is done here (rather than
   // via a <meta> tag in index.html) because dev needs to allow the Vite dev server's
   // HMR websocket/eval, while the packaged build should be locked down to 'self'.

@@ -1,4 +1,4 @@
-import { AudioCtx, AudioProcessing } from './ctx'
+import { resolveCtx } from './ctx'
 import { RpgAudioBufferNode, RpgAudioElementNode } from './node'
 import { RpgAudioConfig, ListenerType, Ctx, IRpgAudioPlayableNode, RpgAudioState } from './types'
 
@@ -177,17 +177,11 @@ export class RpgAudio {
     console.log('err')
   }
 
-  private getCtx() {
-    return AudioCtx
+  private getCtx(): AudioContext {
+    return resolveCtx(this._nodeCtx).ctx
   }
 
   private getDestinationNode(): AudioNode {
-    switch (this._nodeCtx) {
-      case Ctx.Environmental:
-        // return AudioProcessing.cave.getNode()
-        return AudioProcessing.caveRandom.getRandomNode()
-      default:
-        return AudioCtx.destination
-    }
+    return resolveCtx(this._nodeCtx).destination
   }
 }

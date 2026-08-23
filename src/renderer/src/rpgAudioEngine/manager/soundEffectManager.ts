@@ -7,6 +7,7 @@ import { isSequenceGroup, isSourceGroup } from '@renderer/utils/typePredicates'
 import { NewSoundContainer } from '@renderer/utils/soundContainer/util'
 import { IRpgAudioManager } from './interface'
 import { AbstractSoundManager } from './abstractSoundManager'
+import { Ctx } from '..'
 
 export class SoundEffectManager
   extends AbstractSoundManager<ISoundContainer>
@@ -19,7 +20,7 @@ export class SoundEffectManager
     this._lastPlayedEffect = new Map()
   }
 
-  async play(groupID: GroupID): Promise<void> {
+  async play(groupID: GroupID, ctxOverride?: Ctx): Promise<void> {
     const { group } = await window.audio.Groups.Get({
       groupID
     })
@@ -32,9 +33,9 @@ export class SoundEffectManager
     let sound: ISoundContainer
 
     if (isSequenceGroup(group)) {
-      sound = await this.groupToSequenceContainer(group)
+      sound = await this.groupToSequenceContainer(group, ctxOverride)
     } else if (isSourceGroup(group)) {
-      sound = await this.groupToSourceContainer(group)
+      sound = await this.groupToSourceContainer(group, ctxOverride)
       this._lastPlayedEffect.set(group.id, sound.LoadedEffectID)
     } else {
       console.warn(`Invalid group type ${group.id}`)
@@ -44,7 +45,7 @@ export class SoundEffectManager
     this.playInternal(group.id, sound)
   }
 
-  private async groupToSequenceContainer(group: SoundGroupSequence) {
+  private async groupToSequenceContainer(group: SoundGroupSequence, ctxOverride?: Ctx) {
     const effectGroupPromises = SequenceSoundContainer.ApiToSetupElements(group.sequence)
     const effectGroups = await Promise.all(effectGroupPromises)
 
@@ -56,7 +57,7 @@ export class SoundEffectManager
           handler: this.onSoundEnd.bind(this)
         }
       },
-      this.soundCtx()
+      ctxOverride ?? this.soundCtx()
     )
 
     await sound.Init()
@@ -64,7 +65,7 @@ export class SoundEffectManager
     return sound
   }
 
-  private async groupToSourceContainer(group: SoundGroupSource) {
+  private async groupToSourceContainer(group: SoundGroupSource, ctxOverride?: Ctx) {
     const sounds = await window.audio.Groups.GetSounds({
       groupID: group.id
     })
@@ -80,7 +81,7 @@ export class SoundEffectManager
         }
       },
       undefined,
-      this.soundCtx()
+      ctxOverride ?? this.soundCtx()
     )
 
     return sound

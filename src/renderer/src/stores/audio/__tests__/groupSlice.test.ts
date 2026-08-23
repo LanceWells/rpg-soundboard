@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import type { ISoundGroup, SoundGroupSource, SoundGroupSequence } from 'src/apis/audio/types/items'
 import type { GroupID } from 'src/apis/audio/types/groups'
 import { createGroupSlice, GroupSlice, getDefaultGroup, getDefaultSequence } from '../groupSlice'
+import type { SoundSlice } from '../soundSlice'
 
 // ---------------------------------------------------------------------------
 // Types for the window.audio mock
@@ -82,9 +83,29 @@ afterEach(() => {
 // resolves (it crosses IPC, so the store can't populate them synchronously at
 // construction time anymore) - most tests don't care about that bootstrap
 // itself, so they seed state directly; `initialize()` gets its own tests below.
+//
+// `createGroupSlice` now reads `playingGroups` off the combined store (its
+// `updateSorting()` uses it), so `get()`/`set()` need the full `GroupSlice &
+// SoundSlice` shape - these tests don't exercise playback at all, so the
+// `SoundSlice` half is just a minimal stub to satisfy the type.
 // ---------------------------------------------------------------------------
+function createRawStore() {
+  return create<GroupSlice & SoundSlice>()((...a) => ({
+    ...createGroupSlice(...a),
+    playingGroups: [],
+    activeSoundtrack: null,
+    soundscape: {} as SoundSlice['soundscape'],
+    getSounds: vi.fn(),
+    playGroup: vi.fn(),
+    previewGroup: vi.fn(),
+    stopGroup: vi.fn(),
+    playNextSong: vi.fn(),
+    setMusicVolume: vi.fn()
+  }))
+}
+
 function createStore(groups: ISoundGroup[] = [], pinnedSearches: string[] = []) {
-  const store = create<GroupSlice>()(createGroupSlice)
+  const store = createRawStore()
   store.setState({ groups, pinnedSearches })
   store.getState().updateSorting()
   return store
@@ -96,7 +117,7 @@ function createStore(groups: ISoundGroup[] = [], pinnedSearches: string[] = []) 
 describe('GroupSlice', () => {
   describe('initial state', () => {
     it('starts with empty groups/soughtGroups/pinnedSearches before initialize() resolves', () => {
-      const store = create<GroupSlice>()(createGroupSlice)
+      const store = createRawStore()
       expect(store.getState().groups).toEqual([])
       expect(store.getState().soughtGroups).toEqual([])
       expect(store.getState().pinnedSearches).toEqual([])
@@ -118,7 +139,7 @@ describe('GroupSlice', () => {
     it('loads groups from window.audio.Groups.GetAll()', async () => {
       const g = makeGroup(makeGroupId(1))
       mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g] })
-      const store = create<GroupSlice>()(createGroupSlice)
+      const store = createRawStore()
 
       await store.getState().initialize()
 
@@ -130,7 +151,7 @@ describe('GroupSlice', () => {
       mockAudio.Groups.GetPinnedSearches.mockResolvedValue({
         pinnedSearches: ['combat', 'tavern']
       })
-      const store = create<GroupSlice>()(createGroupSlice)
+      const store = createRawStore()
 
       await store.getState().initialize()
 
@@ -140,7 +161,7 @@ describe('GroupSlice', () => {
     it('populates soughtGroups', async () => {
       const g = makeGroup(makeGroupId(1))
       mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g] })
-      const store = create<GroupSlice>()(createGroupSlice)
+      const store = createRawStore()
 
       await store.getState().initialize()
 

@@ -56,6 +56,24 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
   },
   isMoving: false,
   update(newProgress) {
+    // A 'noop' push means the save didn't need to move any files (e.g. `audioStorageFolder` was
+    // unchanged) - it's the only progress event that save will ever get, so it must resolve
+    // straight to "not moving" rather than falling into the stage-progress comparison below, which
+    // would otherwise read `noop` (ordered before every real phase) as "nothing has finished yet"
+    // and leave `isMoving` stuck `true` with no second event to ever clear it.
+    if (newProgress.phase === 'noop') {
+      set({
+        phase: 'noop',
+        allStates: {
+          copying: { isDone: true },
+          validating: { isDone: true },
+          deleting: { isDone: true }
+        },
+        isMoving: false
+      })
+      return
+    }
+
     const copyingState: ProgressState =
       PhaseStageProgress[newProgress.phase] <= PhaseStageProgress['copying']
         ? {

@@ -3,12 +3,14 @@ import { RpgAudioConvolverNode } from './node/convolver'
 import { RpgAudio } from './rpgAudio'
 
 /**
- * Selects the audio processing context (environmental reverb, soundtrack, or dry/effectless).
+ * Selects the audio processing context: environmental reverb, soundtrack, dry/effectless, or a
+ * dry "preview" context that's routed to a separate output device (see `resolveCtx` in `ctx.ts`).
  */
 export enum Ctx {
   Environmental,
   Soundtrack,
-  Effectless
+  Effectless,
+  Preview
 }
 
 /**

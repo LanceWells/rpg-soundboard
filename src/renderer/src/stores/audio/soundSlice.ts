@@ -4,12 +4,14 @@ import { GroupSlice } from './groupSlice'
 import { SoundIcon } from 'src/apis/audio/types/items'
 import { Conductor } from '@renderer/rpgAudioEngine/manager/soundscapeManager'
 import { ManagerListenerType } from '@renderer/rpgAudioEngine/manager/abstractSoundManager'
+import { Ctx } from '@renderer/rpgAudioEngine'
 
 /**
  * Zustand slice that manages audio playback, including playing/stopping groups and soundtrack controls.
  */
 export interface SoundSlice {
   playGroup: (groupID: GroupID) => Promise<void>
+  previewGroup: (groupID: GroupID) => Promise<void>
   stopGroup: (groupID: GroupID) => Promise<void>
   getSounds: (groupID: GroupID) => Promise<GetSoundsResponse>
   playingGroups: GroupID[]
@@ -58,6 +60,9 @@ export const createSoundSlice: StateCreator<SoundSlice & GroupSlice, [], [], Sou
   },
   async playGroup(groupID) {
     get().soundscape.play(groupID)
+  },
+  async previewGroup(groupID) {
+    await get().soundscape.play(groupID, Ctx.Preview)
   },
   async stopGroup(groupID) {
     await get().soundscape.stop(groupID)

@@ -1,4 +1,6 @@
 import { ProgressState, useSettingsStore } from '@renderer/stores/settings/settingsStore'
+import { applyOutputDeviceSettings } from '@renderer/rpgAudioEngine/applyOutputDevices'
+import { AudioOutputDevice, listAudioOutputDevices } from '@renderer/utils/audioDevices'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -9,21 +11,32 @@ export const Route = createFileRoute('/settings')({
 
 export type FormInput = {
   dataPath: string
+  // `<select>` values are always strings - the system-default sentinel is `''`, converted to/from
+  // `null` at the settings-object boundary (see onSubmit).
+  outputDeviceId: string
+  previewOutputDeviceId: string
 }
 
 function RouteComponent() {
   const [error, setError] = useState<string | null>(null)
+  const [outputDevices, setOutputDevices] = useState<AudioOutputDevice[]>([])
   const { isMoving, update } = useSettingsStore()
 
   useEffect(() => {
     return window.settings.OnUpdateSettingsProgress((newProgress) => update(newProgress))
   }, [])
 
+  useEffect(() => {
+    listAudioOutputDevices().then(setOutputDevices)
+  }, [])
+
   const methods = useForm<FormInput>({
     defaultValues: async () => {
       const settings = await window.settings.FetchSettings()
       return {
-        dataPath: settings.audioStorageFolder
+        dataPath: settings.audioStorageFolder,
+        outputDeviceId: settings.outputDeviceId ?? '',
+        previewOutputDeviceId: settings.previewOutputDeviceId ?? ''
       }
     }
   })
@@ -35,8 +48,11 @@ function RouteComponent() {
       const currentSettings = await window.settings.FetchSettings()
       await window.settings.UpdateSettings({
         ...currentSettings,
-        audioStorageFolder: data.dataPath
+        audioStorageFolder: data.dataPath,
+        outputDeviceId: data.outputDeviceId || null,
+        previewOutputDeviceId: data.previewOutputDeviceId || null
       })
+      await applyOutputDeviceSettings()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to move sound files.')
     }
@@ -62,6 +78,7 @@ function RouteComponent() {
         relative
         grid
         grid-rows-[min-content_1fr]
+        justify-center
       `}
     >
       <h1 className="text-2xl text-center mb-4">Settings</h1>
@@ -71,6 +88,7 @@ function RouteComponent() {
           flex-col
           gap-4
           items-center
+          w-96
         `}
         onSubmit={methods.handleSubmit(onSubmit)}
       >
@@ -85,7 +103,34 @@ function RouteComponent() {
             Browse...
           </button>
         </div>
-        <input type="submit" disabled={isMoving} className="btn btn-primary" value="Save" />
+        <label className="flex flex-col gap-1 w-full">
+          Output device
+          <select {...methods.register('outputDeviceId')} className="select w-full">
+            <option value="">System default</option>
+            {outputDevices.map((d) => (
+              <option key={d.deviceId} value={d.deviceId}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 w-full">
+          Preview device
+          <select {...methods.register('previewOutputDeviceId')} className="select w-full">
+            <option value="">System default</option>
+            {outputDevices.map((d) => (
+              <option key={d.deviceId} value={d.deviceId}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <input
+          type="submit"
+          disabled={isMoving}
+          className="btn btn-primary w-48"
+          value="Save Settings"
+        />
         <MoveProgressContainer />
         {error && (
           <p role="alert" className="text-error">

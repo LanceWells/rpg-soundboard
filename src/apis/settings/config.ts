@@ -8,6 +8,8 @@ export class SettingsStorage extends MigratableConfigStorage<SettingsStorageStru
       audioStorageFolder: GetAppDataPath(),
       copyFilesToStorage: true,
       soundtrackVolumeModifier: 0.25,
+      outputDeviceId: null,
+      previewOutputDeviceId: null,
       version: 1
     })
 

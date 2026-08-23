@@ -12,6 +12,8 @@ const mockState = vi.hoisted<{
     audioStorageFolder: 'C:\\old',
     copyFilesToStorage: true,
     soundtrackVolumeModifier: 0.25,
+    outputDeviceId: null,
+    previewOutputDeviceId: null,
     version: 1
   },
   callOrder: []
@@ -61,6 +63,8 @@ const newSettings: SettingsStorageStructureV1 = {
   audioStorageFolder: 'C:\\new',
   copyFilesToStorage: true,
   soundtrackVolumeModifier: 0.25,
+  outputDeviceId: null,
+  previewOutputDeviceId: null,
   version: 1
 }
 
@@ -71,6 +75,8 @@ beforeEach(() => {
     audioStorageFolder: 'C:\\old',
     copyFilesToStorage: true,
     soundtrackVolumeModifier: 0.25,
+    outputDeviceId: null,
+    previewOutputDeviceId: null,
     version: 1
   }
 })
@@ -187,5 +193,22 @@ describe('FetchSettings()', () => {
 
     expect(result).toEqual(mockState.config)
     expect(result).not.toBe(mockState.config)
+  })
+})
+
+describe('UpdateSettings() - output device settings', () => {
+  beforeEach(() => {
+    mockPlanMove.mockResolvedValue(null)
+  })
+
+  it('round-trips outputDeviceId and previewOutputDeviceId', async () => {
+    await settingsApi.UpdateSettings({
+      ...newSettings,
+      outputDeviceId: 'device-a',
+      previewOutputDeviceId: 'device-b'
+    })
+
+    expect(mockState.config.outputDeviceId).toBe('device-a')
+    expect(mockState.config.previewOutputDeviceId).toBe('device-b')
   })
 })

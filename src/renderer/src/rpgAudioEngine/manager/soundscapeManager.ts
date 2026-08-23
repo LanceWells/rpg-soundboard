@@ -4,6 +4,7 @@ import { SoundtrackManager } from './soundtrackManager'
 import { SoundEffectManager } from './soundEffectManager'
 import { ISoundContainer, ISoundtrackContainer } from '@renderer/utils/soundContainer/interface'
 import { ManagerListenerType } from './abstractSoundManager'
+import { Ctx } from '..'
 
 export class Conductor implements IRpgAudioManager {
   private _soundtracks: SoundtrackManager
@@ -60,7 +61,7 @@ export class Conductor implements IRpgAudioManager {
     }
   }
 
-  async play(groupID: GroupID): Promise<void> {
+  async play(groupID: GroupID, ctxOverride?: Ctx): Promise<void> {
     const { group } = await window.audio.Groups.Get({
       groupID
     })
@@ -73,8 +74,11 @@ export class Conductor implements IRpgAudioManager {
     if (group.variant === 'Soundtrack') {
       this._soundtracks.play(groupID)
     } else {
-      this.fade(0.15, 50)
-      this._soundEffects.play(groupID)
+      // A preview is a private audition for the GM - it shouldn't duck the table's music.
+      if (ctxOverride !== Ctx.Preview) {
+        this.fade(0.15, 50)
+      }
+      this._soundEffects.play(groupID, ctxOverride)
     }
 
     this._anySoundsStartedListeners.forEach((l) => l(this))

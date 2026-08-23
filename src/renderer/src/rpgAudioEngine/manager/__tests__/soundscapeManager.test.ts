@@ -71,7 +71,7 @@ const mockManagerState = vi.hoisted(() => {
 // ---------------------------------------------------------------------------
 
 vi.mock('@renderer/rpgAudioEngine', () => ({
-  Ctx: { Environmental: 0, Soundtrack: 1, Effectless: 2 },
+  Ctx: { Environmental: 0, Soundtrack: 1, Effectless: 2, Preview: 3 },
   RpgAudio: vi.fn(),
   ListenerType: { Load: 0, Stop: 1, Play: 2 },
   RpgAudioState: { Loading: 0, Ready: 1, Playing: 2, Stopped: 3, Error: 4 }
@@ -91,6 +91,7 @@ vi.mock('../soundEffectManager', () => ({
 
 import { Conductor } from '../soundscapeManager'
 import { ManagerListenerType } from '../abstractSoundManager'
+import { Ctx } from '@renderer/rpgAudioEngine'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -164,7 +165,7 @@ describe('SoundscapeManager', () => {
     it('routes a non-Soundtrack group to the effects manager', async () => {
       mockAudio.Groups.Get.mockReturnValue({ group: { id: GRP_EFFECT, variant: 'Default' } })
       await mgr.play(GRP_EFFECT)
-      expect(effects.play).toHaveBeenCalledWith(GRP_EFFECT)
+      expect(effects.play).toHaveBeenCalledWith(GRP_EFFECT, undefined)
       expect(soundtrack.play).not.toHaveBeenCalled()
     })
 
@@ -182,6 +183,20 @@ describe('SoundscapeManager', () => {
       mgr.on(ManagerListenerType.AnySoundsStarted, spy)
       await mgr.play(GRP_EFFECT)
       expect(spy).toHaveBeenCalledWith(mgr)
+    })
+
+    it('forwards a ctxOverride to the effects manager', async () => {
+      mockAudio.Groups.Get.mockReturnValue({ group: { id: GRP_EFFECT, variant: 'Default' } })
+      await mgr.play(GRP_EFFECT, Ctx.Preview)
+      expect(effects.play).toHaveBeenCalledWith(GRP_EFFECT, Ctx.Preview)
+    })
+
+    it('skips ducking the active soundtrack when previewing', async () => {
+      const mockActive = { Fade: vi.fn() }
+      soundtrack._activeSoundtrack = mockActive
+      mockAudio.Groups.Get.mockReturnValue({ group: { id: GRP_EFFECT, variant: 'Default' } })
+      await mgr.play(GRP_EFFECT, Ctx.Preview)
+      expect(mockActive.Fade).not.toHaveBeenCalled()
     })
   })
 

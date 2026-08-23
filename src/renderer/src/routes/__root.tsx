@@ -2,6 +2,7 @@ import { Outlet, createRootRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { Nav } from '@renderer/components/nav/nav'
 import { useAudioStore } from '@renderer/stores/audio/audioStore'
+import { applyOutputDeviceSettings } from '@renderer/rpgAudioEngine/applyOutputDevices'
 // import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
 export const Route = createRootRoute({
@@ -17,6 +18,7 @@ function RootComponent() {
 
   useEffect(() => {
     initialize()
+    applyOutputDeviceSettings()
   }, [initialize])
 
   return (

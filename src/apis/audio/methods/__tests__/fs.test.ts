@@ -1,11 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import path from 'node:path'
 
-const TEST_APP_DATA = path.join(
-  process.platform === 'win32' ? 'C:\\' : '/',
-  'TestAppData',
-  'rpg-soundboard'
-)
+// vi.hoisted ensures this is accessible from the mock factory below (which is hoisted above
+// this const, and above the `node:path` import too) - `fs.ts` no longer calls `GetAppDataPath()`
+// directly, it reads `SettingsConfig.Config.audioStorageFolder`, so that's what needs mocking now.
+// Built without `path.join` since the hoisted factory runs before `node:path`'s import binding is
+// initialized.
+const mockState = vi.hoisted(() => ({
+  config: {
+    audioStorageFolder:
+      process.platform === 'win32' ? 'C:\\TestAppData\\rpg-soundboard' : '/TestAppData/rpg-soundboard'
+  }
+}))
+
+const TEST_APP_DATA = mockState.config.audioStorageFolder
 
 vi.mock('node:fs', () => ({
   default: {
@@ -20,8 +28,12 @@ vi.mock('node:fs', () => ({
   }
 }))
 
-vi.mock('../../../../utils/paths', () => ({
-  GetAppDataPath: vi.fn(() => TEST_APP_DATA)
+vi.mock('../../../settings/config', () => ({
+  SettingsConfig: {
+    get Config() {
+      return mockState.config
+    }
+  }
 }))
 
 import fs from 'node:fs'

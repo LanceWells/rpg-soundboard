@@ -8,7 +8,7 @@ import type { GroupID } from 'src/apis/audio/types/groups'
 // ---------------------------------------------------------------------------
 vi.mock('@renderer/rpgAudioEngine', () => ({
   RpgAudio: vi.fn(),
-  Ctx: { Environmental: 0, Soundtrack: 1, Effectless: 2 },
+  Ctx: { Environmental: 0, Soundtrack: 1, Effectless: 2, Preview: 3 },
   ListenerType: { Load: 0, Stop: 1, Play: 2 },
   RpgAudioState: { Loading: 0, Ready: 1, Playing: 2, Stopped: 3, Error: 4 }
 }))
@@ -128,6 +128,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 import { createGroupSlice, GroupSlice } from '../groupSlice'
 import { createSoundSlice, SoundSlice } from '../soundSlice'
+import { Ctx } from '@renderer/rpgAudioEngine'
 
 type TestStore = GroupSlice & SoundSlice
 
@@ -189,6 +190,15 @@ describe('SoundSlice', () => {
       const store = createStore([group])
       await store.getState().playGroup(gid)
       expect(mockSoundscapeState.getInstance().play).toHaveBeenCalledWith(gid)
+    })
+  })
+
+  describe('previewGroup()', () => {
+    it('delegates to soundscape.play() with the groupID and Ctx.Preview', async () => {
+      const gid = makeGroupId(1)
+      const store = createStore()
+      await store.getState().previewGroup(gid)
+      expect(mockSoundscapeState.getInstance().play).toHaveBeenCalledWith(gid, Ctx.Preview)
     })
   })
 

@@ -7,7 +7,7 @@ import { MemoizedGroupIcon } from '../icon/base'
 import { VariantTag } from './variantTag'
 import { useNavigate } from '@tanstack/react-router'
 import { DeleteGroupConfirmationDialogId } from '@renderer/components/dialogs/deleteGroupConfirmationDialog'
-import { PencilIcon, DeleteIcon } from '@renderer/assets/icons'
+import { PencilIcon, DeleteIcon, HeadphonesIcon } from '@renderer/assets/icons'
 
 /**
  * Props for {@link Group}.
@@ -17,7 +17,8 @@ export type GroupBaseProps = {
 }
 
 /**
- * Renders a sound group button with its icon, name, variant tag, and a context-menu dropdown for edit and delete actions.
+ * Renders a sound group button with its icon, name, variant tag, and a context-menu dropdown for
+ * edit and delete actions.
  */
 export function Group(props: GroupBaseProps) {
   const { id } = props
@@ -28,9 +29,10 @@ export function Group(props: GroupBaseProps) {
   const group = getGroup(id)
   const nav = useNavigate()
 
-  const { playGroup, stopGroup, isPlaying } = useAudioStore(
+  const { playGroup, previewGroup, stopGroup, isPlaying } = useAudioStore(
     useShallow((state) => ({
       playGroup: state.playGroup,
+      previewGroup: state.previewGroup,
       stopGroup: state.stopGroup,
       isPlaying: state.playingGroups.some((g) => g === group.id)
     }))
@@ -43,6 +45,21 @@ export function Group(props: GroupBaseProps) {
       playGroup(group.id)
     }
   }, [group, isPlaying])
+
+  const onClickPreview = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (group.variant !== 'Rapid' && isPlaying) {
+        stopGroup(group.id)
+      } else {
+        previewGroup(group.id)
+      }
+      // The dropdown is a CSS-only `:focus-within` affair - closing it means removing focus from
+      // whatever's currently focused *inside* it, which is this button (not the anchor div the
+      // dropdown opens from), now that it's just been clicked.
+      e.currentTarget.blur()
+    },
+    [group, isPlaying]
+  )
 
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const anchorId = `--anchor-${id.replaceAll('-', '')}`
@@ -180,6 +197,14 @@ export function Group(props: GroupBaseProps) {
               Edit
             </button>
           </li>
+          {group.variant !== 'Soundtrack' && (
+            <li>
+              <button onClick={onClickPreview} className="btn flex flex-row items-center">
+                <HeadphonesIcon className="w-4 h-4 stroke-white fill-white" />
+                Preview
+              </button>
+            </li>
+          )}
           <li>
             <button
               onClick={() => {

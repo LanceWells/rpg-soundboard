@@ -60,7 +60,7 @@ const mockSequenceState = vi.hoisted(() => {
 // ---------------------------------------------------------------------------
 
 vi.mock('@renderer/rpgAudioEngine', () => ({
-  Ctx: { Environmental: 0, Soundtrack: 1, Effectless: 2 },
+  Ctx: { Environmental: 0, Soundtrack: 1, Effectless: 2, Preview: 3 },
   RpgAudio: vi.fn(),
   ListenerType: { Load: 0, Stop: 1, Play: 2 },
   RpgAudioState: { Loading: 0, Ready: 1, Playing: 2, Stopped: 3, Error: 4 }
@@ -79,6 +79,7 @@ vi.mock('@renderer/utils/soundContainer/variants/sequence', () => ({
 // ---------------------------------------------------------------------------
 
 import { SoundEffectManager } from '../soundEffectManager'
+import { Ctx } from '@renderer/rpgAudioEngine'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -193,6 +194,20 @@ describe('SoundEffectManager', () => {
       const secondCallLastEffectArg = mockContainerState.MockNewSoundContainer.mock.calls[1][1]
       expect(secondCallLastEffectArg).toBe(firstEffectID)
     })
+
+    it('uses the default ctx when no override is given', async () => {
+      mockAudio.Groups.Get.mockReturnValue({ group: makeSourceGroup(GRP_A) })
+      await mgr.play(GRP_A)
+      const ctxArg = mockContainerState.MockNewSoundContainer.mock.calls[0][4]
+      expect(ctxArg).toBe(Ctx.Effectless)
+    })
+
+    it('uses the provided ctxOverride instead of the default', async () => {
+      mockAudio.Groups.Get.mockReturnValue({ group: makeSourceGroup(GRP_A) })
+      await mgr.play(GRP_A, Ctx.Preview)
+      const ctxArg = mockContainerState.MockNewSoundContainer.mock.calls[0][4]
+      expect(ctxArg).toBe(Ctx.Preview)
+    })
   })
 
   describe('sequence groups', () => {
@@ -221,6 +236,13 @@ describe('SoundEffectManager', () => {
       mockAudio.Groups.Get.mockReturnValue({ group: makeSequenceGroup(GRP_A) })
       await mgr.play(GRP_A)
       expect(mgr.playingGroups()).toContain(GRP_A)
+    })
+
+    it('uses the provided ctxOverride instead of the default', async () => {
+      mockAudio.Groups.Get.mockReturnValue({ group: makeSequenceGroup(GRP_A) })
+      await mgr.play(GRP_A, Ctx.Preview)
+      const ctxArg = mockSequenceState.MockSequenceSoundContainer.mock.calls[0][1]
+      expect(ctxArg).toBe(Ctx.Preview)
     })
   })
 })

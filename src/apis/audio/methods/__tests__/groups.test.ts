@@ -33,8 +33,15 @@ vi.mock('../fs', () => ({
   getFileSize: vi.fn().mockResolvedValue(1.0)
 }))
 
-vi.mock('../../../../utils/paths', () => ({
-  GetAppDataPath: vi.fn(() => 'C:\\TestAppData\\rpg-soundboard')
+// `groups.ts` no longer calls `GetAppDataPath()` directly, it reads
+// `SettingsConfig.Config.audioStorageFolder` - mock that instead of the real singleton, which
+// would otherwise hit the real filesystem (mkdirSync) at import time.
+vi.mock('../../../settings/config', () => ({
+  SettingsConfig: {
+    get Config() {
+      return { audioStorageFolder: 'C:\\TestAppData\\rpg-soundboard' }
+    }
+  }
 }))
 
 import { GroupsAudioAPI } from '../groups'
