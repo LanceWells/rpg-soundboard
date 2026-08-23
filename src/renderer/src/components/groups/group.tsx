@@ -54,6 +54,11 @@ export function Group(props: GroupBaseProps) {
       }}
     >
       <button
+        style={
+          {
+            '--hover-label': `"${group.name}"`
+          } as React.CSSProperties
+        }
         onContextMenu={() => {
           if (popoverRef?.current) {
             popoverRef.current.focus()
@@ -77,11 +82,17 @@ export function Group(props: GroupBaseProps) {
         before:opacity-0
         before:left-0
         before:top-0
-        before:z-30
-        before:bg-white
+        before:z-50
+        before:text-white
+        before:bg-black
         active:before:bg-blue-500
+        before:content-[var(--hover-label)]
+        before:flex
+        before:items-center
+        before:justify-center
         before:transition-opacity
-        hover:before:opacity-20
+        before:p-2
+        hover:before:opacity-90
         rounded-md
       `}
         onClick={onClickPlay}

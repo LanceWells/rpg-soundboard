@@ -3315,6 +3315,36 @@
       z-index: 30;
     }
   }
+  .before\:z-40 {
+    &::before {
+      content: var(--tw-content);
+      z-index: 40;
+    }
+  }
+  .before\:z-50 {
+    &::before {
+      content: var(--tw-content);
+      z-index: 50;
+    }
+  }
+  .before\:z-80 {
+    &::before {
+      content: var(--tw-content);
+      z-index: 80;
+    }
+  }
+  .before\:m-8 {
+    &::before {
+      content: var(--tw-content);
+      margin: calc(var(--spacing) * 8);
+    }
+  }
+  .before\:flex {
+    &::before {
+      content: var(--tw-content);
+      display: flex;
+    }
+  }
   .before\:h-full {
     &::before {
       content: var(--tw-content);
@@ -3327,10 +3357,46 @@
       width: 100%;
     }
   }
+  .before\:items-center {
+    &::before {
+      content: var(--tw-content);
+      align-items: center;
+    }
+  }
+  .before\:justify-center {
+    &::before {
+      content: var(--tw-content);
+      justify-content: center;
+    }
+  }
+  .before\:bg-black {
+    &::before {
+      content: var(--tw-content);
+      background-color: var(--color-black);
+    }
+  }
   .before\:bg-white {
     &::before {
       content: var(--tw-content);
       background-color: var(--color-white);
+    }
+  }
+  .before\:p-2 {
+    &::before {
+      content: var(--tw-content);
+      padding: calc(var(--spacing) * 2);
+    }
+  }
+  .before\:p-8 {
+    &::before {
+      content: var(--tw-content);
+      padding: calc(var(--spacing) * 8);
+    }
+  }
+  .before\:text-white {
+    &::before {
+      content: var(--tw-content);
+      color: var(--color-white);
     }
   }
   .before\:opacity-0 {
@@ -3347,12 +3413,56 @@
       transition-duration: var(--tw-duration, var(--default-transition-duration));
     }
   }
+  .before\:content-\[\"\$\{group\.name\}\"\] {
+    &::before {
+      content: var(--tw-content);
+      --tw-content: "${group.name}";
+      content: var(--tw-content);
+    }
+  }
+  .before\:content-\[var\(--hover-label\)\] {
+    &::before {
+      content: var(--tw-content);
+      --tw-content: var(--hover-label);
+      content: var(--tw-content);
+    }
+  }
   .hover\:before\:opacity-20 {
     &:hover {
       @media (hover: hover) {
         &::before {
           content: var(--tw-content);
           opacity: 20%;
+        }
+      }
+    }
+  }
+  .hover\:before\:opacity-50 {
+    &:hover {
+      @media (hover: hover) {
+        &::before {
+          content: var(--tw-content);
+          opacity: 50%;
+        }
+      }
+    }
+  }
+  .hover\:before\:opacity-80 {
+    &:hover {
+      @media (hover: hover) {
+        &::before {
+          content: var(--tw-content);
+          opacity: 80%;
+        }
+      }
+    }
+  }
+  .hover\:before\:opacity-90 {
+    &:hover {
+      @media (hover: hover) {
+        &::before {
+          content: var(--tw-content);
+          opacity: 90%;
         }
       }
     }
