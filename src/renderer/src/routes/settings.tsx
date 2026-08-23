@@ -1,7 +1,7 @@
 import { ProgressState, useSettingsStore } from '@renderer/stores/settings/settingsStore'
 import { applyOutputDeviceSettings } from '@renderer/rpgAudioEngine/applyOutputDevices'
 import { AudioOutputDevice, listAudioOutputDevices } from '@renderer/utils/audioDevices'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
@@ -17,10 +17,17 @@ export type FormInput = {
   previewOutputDeviceId: string
 }
 
+type DeviceSettings = {
+  outputDeviceId: string
+  previewOutputDeviceId: string
+}
+
 function RouteComponent() {
   const [error, setError] = useState<string | null>(null)
   const [outputDevices, setOutputDevices] = useState<AudioOutputDevice[]>([])
+  const [savedDeviceSettings, setSavedDeviceSettings] = useState<DeviceSettings | null>(null)
   const { isMoving, update } = useSettingsStore()
+  const nav = useNavigate()
 
   useEffect(() => {
     return window.settings.OnUpdateSettingsProgress((newProgress) => update(newProgress))
@@ -33,13 +40,37 @@ function RouteComponent() {
   const methods = useForm<FormInput>({
     defaultValues: async () => {
       const settings = await window.settings.FetchSettings()
-      return {
-        dataPath: settings.audioStorageFolder,
+      const deviceSettings: DeviceSettings = {
         outputDeviceId: settings.outputDeviceId ?? '',
         previewOutputDeviceId: settings.previewOutputDeviceId ?? ''
       }
+      setSavedDeviceSettings(deviceSettings)
+      return {
+        dataPath: settings.audioStorageFolder,
+        ...deviceSettings
+      }
     }
   })
+
+  // The device <select>s are uncontrolled (bound via register()), so a value only "sticks" once a
+  // matching <option> exists in the DOM. `listAudioOutputDevices()` has to spin up a media stream
+  // to unlock device labels, so it routinely resolves after the (single, near-instant) settings
+  // fetch above - if the saved device ID gets applied before its <option> exists, the browser
+  // silently falls back to the first option ("System default") and it never gets reapplied. Once
+  // both pieces of data are in, explicitly (re-)apply the saved selection - unless the user's
+  // already changed it, in which case leave their choice alone.
+  useEffect(() => {
+    if (savedDeviceSettings === null || outputDevices.length === 0) {
+      return
+    }
+
+    if (!methods.formState.dirtyFields.outputDeviceId) {
+      methods.setValue('outputDeviceId', savedDeviceSettings.outputDeviceId)
+    }
+    if (!methods.formState.dirtyFields.previewOutputDeviceId) {
+      methods.setValue('previewOutputDeviceId', savedDeviceSettings.previewOutputDeviceId)
+    }
+  }, [outputDevices, savedDeviceSettings])
 
   const onSubmit = async (data: FormInput) => {
     setError(null)
@@ -53,6 +84,7 @@ function RouteComponent() {
         previewOutputDeviceId: data.previewOutputDeviceId || null
       })
       await applyOutputDeviceSettings()
+      nav({ to: '/' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to move sound files.')
     }
