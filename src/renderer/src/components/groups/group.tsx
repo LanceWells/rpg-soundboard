@@ -90,7 +90,7 @@ export function Group(props: GroupBaseProps) {
           className={`
             absolute
             left-1/2
-            top-2
+            -top-2
             transform-[translate(-50%,_0%)]
           `}
         >
@@ -105,29 +105,38 @@ export function Group(props: GroupBaseProps) {
         `}
           src={WoodenShelf}
         />
-        <span
+        <div
           className={`
-        max-w-3/4
-        overflow-hidden
-        overflow-ellipsis
-        text-nowrap
-        absolute
-        top-32
-        w-[140px]
-        z-30
-        left-3
-        p-1
-        text-lg
-        pointer-events-none
-        ${
-          isPlaying
-            ? 'background-animate bg-gradient-to-r from-indigo-500 via-green-500 to-pink-500 bg-clip-text text-transparent select-none'
-            : 'text-white'
-        }
+          max-w-3/4
+          overflow-hidden
+          overflow-ellipsis
+          absolute
+          top-28
+          w-[140px]
+          z-30
+          left-3
+          p-1
+          pointer-events-none
+          h-14
+          flex
+          items-center
+          justify-center
+          ${
+            isPlaying
+              ? 'background-animate bg-gradient-to-r from-indigo-500 via-green-500 to-pink-500 bg-clip-text text-transparent select-none'
+              : 'text-white'
+          }
         `}
         >
-          {group.name}
-        </span>
+          <span
+            className={`
+            text-md
+            line-clamp-2
+          `}
+          >
+            {group.name}
+          </span>
+        </div>
         <VariantTag
           variant={group.variant}
           className={`
