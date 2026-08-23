@@ -1,8 +1,8 @@
 import path from 'path'
-import { GetAppDataPath } from '../../../utils/paths'
 import { GroupID } from '../types/groups'
 import { SoundEffect } from '../types/items'
 import { SoundVariants } from '../types/soundVariants'
+import { SettingsConfig } from '../../settings/config'
 
 /**
  * The root object for the audio API, and the storage for all soundboards.
@@ -180,7 +180,7 @@ export type SoundIconV2 = {
  * @param boardID The ID of the board.
  */
 const getBoardPath = (boardID: BoardID): string => {
-  const appDataPath = GetAppDataPath()
+  const appDataPath = SettingsConfig.Config.audioStorageFolder
   const boardDir = path.join(appDataPath, 'board-data', boardID)
 
   return boardDir

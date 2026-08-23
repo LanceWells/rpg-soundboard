@@ -20,9 +20,9 @@ export class SoundEffectManager
   }
 
   async play(groupID: GroupID): Promise<void> {
-    const group = window.audio.Groups.Get({
+    const { group } = await window.audio.Groups.Get({
       groupID
-    }).group
+    })
 
     if (group === undefined) {
       console.warn(`Could not find a group with ID ${groupID}.`)

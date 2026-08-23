@@ -1,16 +1,16 @@
 import path from 'node:path'
-import { GetAppDataPath } from '../../../utils/paths'
 import fs from 'node:fs'
 import { SupportedFileTypes } from '../supportedFileTypes'
 import { GroupID } from '../types/groups'
+import { SettingsConfig } from '../../settings/config'
 
 /**
  * Returns the filesystem path to the directory where audio files for a given group are stored.
  * @param groupID The ID of the group.
  */
 export const getGroupPath = (groupID: GroupID): string => {
-  const appDataPath = GetAppDataPath()
-  const grpDir = path.join(appDataPath, 'board-data', groupID)
+  const dataPath = SettingsConfig.Config.audioStorageFolder
+  const grpDir = path.join(dataPath, 'board-data', groupID)
 
   return grpDir
 }
@@ -78,10 +78,10 @@ export const saveSoundEffect = (
  * @param pathToDelete The `aud://` path of the file to delete.
  */
 export const deleteFile = (pathToDelete: string) => {
-  const appDataPath = GetAppDataPath()
-  const litPath = path.join(appDataPath, pathToDelete.replace('aud://', ''))
+  const dataPath = SettingsConfig.Config.audioStorageFolder
+  const litPath = path.join(dataPath, pathToDelete.replace('aud://', ''))
 
-  if (!litPath.startsWith(appDataPath)) {
+  if (!litPath.startsWith(dataPath)) {
     console.error(`Attempt to delete a file outside of app directory (${litPath})`)
     return
   }

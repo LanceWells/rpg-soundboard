@@ -2,7 +2,7 @@ import { GetSoundsResponse, GroupID } from 'src/apis/audio/types/groups'
 import { StateCreator, StoreApi } from 'zustand'
 import { GroupSlice } from './groupSlice'
 import { SoundIcon } from 'src/apis/audio/types/items'
-import { SoundscapeManager } from '@renderer/rpgAudioEngine/manager/soundscapeManager'
+import { Conductor } from '@renderer/rpgAudioEngine/manager/soundscapeManager'
 import { ManagerListenerType } from '@renderer/rpgAudioEngine/manager/abstractSoundManager'
 
 /**
@@ -10,13 +10,13 @@ import { ManagerListenerType } from '@renderer/rpgAudioEngine/manager/abstractSo
  */
 export interface SoundSlice {
   playGroup: (groupID: GroupID) => Promise<void>
-  stopGroup: (groupID: GroupID) => void
+  stopGroup: (groupID: GroupID) => Promise<void>
   getSounds: (groupID: GroupID) => Promise<GetSoundsResponse>
   playingGroups: GroupID[]
   activeSoundtrack: SoundTrackDetails | null
   playNextSong: () => void
   setMusicVolume: (newVolume: number) => void
-  soundscape: SoundscapeManager
+  soundscape: Conductor
 }
 
 /**
@@ -37,10 +37,10 @@ export const createSoundSlice: StateCreator<SoundSlice & GroupSlice, [], [], Sou
   set,
   get
 ) => ({
-  soundscape: new SoundscapeManager()
+  soundscape: new Conductor()
     .on(ManagerListenerType.PlayNext, (mgr) => handleAlbumUpdate(mgr, set))
-    .on(ManagerListenerType.AnySoundsStopped, (mgr) => updatePlayingGroups(mgr, set))
-    .on(ManagerListenerType.AnySoundsStarted, (mgr) => updatePlayingGroups(mgr, set))
+    .on(ManagerListenerType.AnySoundsStopped, (mgr) => updatePlayingGroups(mgr, set, get))
+    .on(ManagerListenerType.AnySoundsStarted, (mgr) => updatePlayingGroups(mgr, set, get))
     .on(ManagerListenerType.EffectUpdated, (mgr) => handleAlbumUpdate(mgr, set)),
   playingGroups: [],
   isInCave: false,
@@ -59,13 +59,13 @@ export const createSoundSlice: StateCreator<SoundSlice & GroupSlice, [], [], Sou
   async playGroup(groupID) {
     get().soundscape.play(groupID)
   },
-  stopGroup(groupID) {
-    get().soundscape.stop(groupID)
+  async stopGroup(groupID) {
+    await get().soundscape.stop(groupID)
   }
 })
 
-function handleAlbumUpdate(
-  mgr: SoundscapeManager,
+async function handleAlbumUpdate(
+  mgr: Conductor,
   set: StoreApi<SoundSlice & GroupSlice>['setState']
 ) {
   const id = mgr.ActiveSoundtrackID
@@ -76,7 +76,7 @@ function handleAlbumUpdate(
     return
   }
 
-  const { group } = window.audio.Groups.Get({ groupID: id })
+  const { group } = await window.audio.Groups.Get({ groupID: id })
   if (group === undefined) {
     set({
       activeSoundtrack: null
@@ -104,10 +104,12 @@ function handleAlbumUpdate(
 }
 
 function updatePlayingGroups(
-  mgr: SoundscapeManager,
-  set: StoreApi<SoundSlice & GroupSlice>['setState']
+  mgr: Conductor,
+  set: StoreApi<SoundSlice & GroupSlice>['setState'],
+  get: StoreApi<SoundSlice & GroupSlice>['getState']
 ) {
   set({
     playingGroups: mgr.playingGroups()
   })
+  get().updateSorting()
 }

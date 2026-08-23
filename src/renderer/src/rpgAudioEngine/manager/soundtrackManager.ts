@@ -33,9 +33,9 @@ export class SoundtrackManager
   }
 
   async play(groupID: GroupID): Promise<void> {
-    const group = window.audio.Groups.Get({
+    const { group } = await window.audio.Groups.Get({
       groupID
-    }).group
+    })
 
     if (group === undefined) {
       console.warn(`Could not find a group with ID ${groupID}.`)
@@ -65,9 +65,9 @@ export class SoundtrackManager
     this.playInternal(group.id, sound)
   }
 
-  override stop(groupID: GroupID): void {
+  override async stop(groupID: GroupID): Promise<void> {
     this._activeSoundtrackID = null
-    super.stop(groupID)
+    await super.stop(groupID)
   }
 
   private handlePlayNext(groupID: GroupID, _container: ISoundtrackContainer & ISoundContainer) {

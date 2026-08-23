@@ -5,15 +5,15 @@ import { SoundEffectManager } from './soundEffectManager'
 import { ISoundContainer, ISoundtrackContainer } from '@renderer/utils/soundContainer/interface'
 import { ManagerListenerType } from './abstractSoundManager'
 
-export class SoundscapeManager implements IRpgAudioManager {
+export class Conductor implements IRpgAudioManager {
   private _soundtracks: SoundtrackManager
   private _soundEffects: SoundEffectManager
 
-  private _allSoundsDoneListeners: ((e: SoundscapeManager) => void)[] = []
-  private _anySoundsDoneListeners: ((e: SoundscapeManager) => void)[] = []
-  private _playNextListeners: ((e: SoundscapeManager) => void)[] = []
-  private _anySoundsStartedListeners: ((e: SoundscapeManager) => void)[] = []
-  protected _anySoundsUpdatedListeners: ((e: SoundscapeManager) => void)[] = []
+  private _allSoundsDoneListeners: ((e: Conductor) => void)[] = []
+  private _anySoundsDoneListeners: ((e: Conductor) => void)[] = []
+  private _playNextListeners: ((e: Conductor) => void)[] = []
+  private _anySoundsStartedListeners: ((e: Conductor) => void)[] = []
+  protected _anySoundsUpdatedListeners: ((e: Conductor) => void)[] = []
 
   public get ActiveSoundtrack(): (ISoundContainer & ISoundtrackContainer) | null {
     return this._soundtracks.ActiveSoundtrack
@@ -43,10 +43,10 @@ export class SoundscapeManager implements IRpgAudioManager {
     return effectIDs.concat(musicIDs)
   }
 
-  stop(groupID: GroupID): void {
-    const group = window.audio.Groups.Get({
+  async stop(groupID: GroupID): Promise<void> {
+    const { group } = await window.audio.Groups.Get({
       groupID
-    }).group
+    })
 
     if (group === undefined) {
       console.warn(`Could not find a group with ID ${groupID}.`)
@@ -54,16 +54,16 @@ export class SoundscapeManager implements IRpgAudioManager {
     }
 
     if (group.variant === 'Soundtrack') {
-      this._soundtracks.stop(groupID)
+      await this._soundtracks.stop(groupID)
     } else {
-      this._soundEffects.stop(groupID)
+      await this._soundEffects.stop(groupID)
     }
   }
 
   async play(groupID: GroupID): Promise<void> {
-    const group = window.audio.Groups.Get({
+    const { group } = await window.audio.Groups.Get({
       groupID
-    }).group
+    })
 
     if (group === undefined) {
       console.warn(`Could not find a group with ID ${groupID}.`)
@@ -80,7 +80,7 @@ export class SoundscapeManager implements IRpgAudioManager {
     this._anySoundsStartedListeners.forEach((l) => l(this))
   }
 
-  on(listenOn: ManagerListenerType, callback: (e: SoundscapeManager) => void): SoundscapeManager {
+  on(listenOn: ManagerListenerType, callback: (e: Conductor) => void): Conductor {
     switch (listenOn) {
       case ManagerListenerType.AllSoundsStopped:
         this._allSoundsDoneListeners.push(callback)

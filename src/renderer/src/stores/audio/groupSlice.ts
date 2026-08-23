@@ -1,4 +1,4 @@
-import { IAudioApi } from 'src/apis/audio/interface'
+import { IAudioRendererApi } from 'src/apis/audio/rendererInterface'
 import { GroupID } from 'src/apis/audio/types/groups'
 import {
   ISoundGroup,
@@ -13,6 +13,7 @@ import { isSourceGroup } from '@renderer/utils/typePredicates'
 import fuse from 'fuse.js'
 import { ColorOptions } from '@renderer/components/forms/sound/types'
 import { SoundVariants } from 'src/apis/audio/types/soundVariants'
+import { SoundSlice } from './soundSlice'
 
 /**
  * Enumeration of the available sort field keys.
@@ -54,20 +55,27 @@ export type SortFilterVal = {
 export interface GroupSlice {
   groups: ISoundGroup[]
   /**
+   * Fetches the initial set of groups and pinned searches from `window.audio` and populates the
+   * store. `groups`/`soughtGroups`/`pinnedSearches` start empty until this resolves - call once on
+   * app mount.
+   */
+  initialize: () => Promise<void>
+  /**
    * The set of IDs for groups that are actively playing a sound effect.
    */
   // playingGroups: GroupID[]
   sorting: SortFilterVal
   getGroup: (groupID: GroupID) => ISoundGroup
   getGroupSource: (groupID: GroupID) => SoundGroupSource
-  addGroup: IAudioApi['Groups']['Create']
-  addSequence: IAudioApi['Groups']['CreateSequence']
-  updateGroup: IAudioApi['Groups']['Update']
+  addGroup: IAudioRendererApi['Groups']['Create']
+  addSequence: IAudioRendererApi['Groups']['CreateSequence']
+  addBulkGroups: IAudioRendererApi['Groups']['CreateBulk']
+  updateGroup: IAudioRendererApi['Groups']['Update']
   updateSequencePartial: (
     groupID: GroupID,
     updatedFields: Partial<SoundGroupSequenceEditableFields>
-  ) => void
-  deleteGroup: (id: GroupID) => void
+  ) => Promise<void>
+  deleteGroup: (id: GroupID) => Promise<void>
   searchForGroups: (searchText: string, types: SoundGroupTypes[]) => void
   soughtGroups: ISoundGroup[]
   getTags: () => Set<string>
@@ -75,58 +83,87 @@ export interface GroupSlice {
   setSorting: (sorting: SortVals | undefined) => void
   updateSorting: () => void
   pinnedSearches: string[]
-  updatePinnedSearches: (newSearches: string[]) => void
+  updatePinnedSearches: (newSearches: string[]) => Promise<void>
   searchText: string
   setSearchText: (newText: string, skipDebounce?: boolean) => void
 }
 
 /**
  * Factory function that creates the group management slice for the Zustand store.
+ *
+ * `window.audio` calls cross an `ipcRenderer.invoke` boundary, so they're all asynchronous now -
+ * `groups`/`soughtGroups`/`pinnedSearches` start empty and are populated by {@link GroupSlice.initialize}.
+ * `getGroup`/`getGroupSource` deliberately read from the already-loaded `groups` state rather than
+ * re-fetching over IPC, since they're used as synchronous selectors (e.g. inside `useMemo`) in
+ * several components.
  */
-export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (set, get) => ({
-  groups: window.audio.Groups.GetAll().groups,
+export const createGroupSlice: StateCreator<GroupSlice & SoundSlice, [], [], GroupSlice> = (
+  set,
+  get
+) => ({
+  groups: [],
+  soughtGroups: [],
+  pinnedSearches: [],
   sorting: {
     order: 'asc',
     soundTypes: [],
     search: ''
   },
+  async initialize() {
+    const [{ groups }, { pinnedSearches }] = await Promise.all([
+      window.audio.Groups.GetAll(),
+      window.audio.Groups.GetPinnedSearches({})
+    ])
+
+    set({ groups, pinnedSearches })
+    get().updateSorting()
+  },
   getTags() {
-    const allTags = new Set(window.audio.Groups.GetAll().groups.flatMap<string>((g) => g.tags))
+    const allTags = new Set(get().groups.flatMap<string>((g) => g.tags))
     return allTags
   },
-  addGroup(req) {
-    const newGroup = window.audio.Groups.Create(req)
-    get().updateSorting()
+  async addGroup(req) {
+    const newGroup = await window.audio.Groups.Create(req)
     set({
-      groups: window.audio.Groups.GetAll().groups
+      groups: (await window.audio.Groups.GetAll()).groups
     })
+    get().updateSorting()
 
     return newGroup
   },
-  addSequence(req) {
-    const newGroup = window.audio.Groups.CreateSequence(req)
-    const newGroups = window.audio.Groups.GetAll().groups
+  async addSequence(req) {
+    const newGroup = await window.audio.Groups.CreateSequence(req)
+    const newGroups = (await window.audio.Groups.GetAll()).groups
 
-    get().updateSorting()
     set({
       groups: newGroups
     })
+    get().updateSorting()
 
     return newGroup
   },
-  deleteGroup(id) {
-    window.audio.Groups.Delete({
+  async addBulkGroups(req) {
+    const result = await window.audio.Groups.CreateBulk(req)
+
+    set({
+      groups: (await window.audio.Groups.GetAll()).groups
+    })
+    get().updateSorting()
+
+    return result
+  },
+  async deleteGroup(id) {
+    await window.audio.Groups.Delete({
       groupID: id
     })
 
-    get().updateSorting()
-
     set({
-      groups: window.audio.Groups.GetAll().groups
+      groups: (await window.audio.Groups.GetAll()).groups
     })
+    get().updateSorting()
   },
   getGroup(request) {
-    const group = window.audio.Groups.Get({ groupID: request }).group
+    const group = get().groups.find((g) => g.id === request)
     if (!group) {
       throw new Error(`Could not find a group with id ${request}`)
     }
@@ -134,7 +171,7 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
     return group
   },
   getGroupSource(request) {
-    const group = window.audio.Groups.Get({ groupID: request }).group
+    const group = get().groups.find((g) => g.id === request)
     if (!group) {
       throw new Error(`Could not find a group with id ${request}`)
     }
@@ -145,21 +182,18 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
 
     return group
   },
-  updateGroup(req) {
-    const updatedGroup = window.audio.Groups.Update(req)
-
-    get().updateSorting()
+  async updateGroup(req) {
+    const updatedGroup = await window.audio.Groups.Update(req)
 
     set({
-      groups: window.audio.Groups.GetAll().groups
+      groups: (await window.audio.Groups.GetAll()).groups
     })
+    get().updateSorting()
 
     return updatedGroup
   },
-  updateSequencePartial(groupID, updatedFields) {
-    const currentGroup = window.audio.Groups.Get({
-      groupID
-    }).group
+  async updateSequencePartial(groupID, updatedFields) {
+    const currentGroup = get().groups.find((g) => g.id === groupID)
 
     if (!currentGroup) {
       return
@@ -169,20 +203,19 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
       Object.assign(draft, updatedFields)
     }) as SoundGroupSequence
 
-    window.audio.Groups.UpdateSequence({
+    await window.audio.Groups.UpdateSequence({
       groupID,
       ...newGroup
     })
-    get().updateSorting()
 
     set({
-      groups: window.audio.Groups.GetAll().groups
+      groups: (await window.audio.Groups.GetAll()).groups
     })
+    get().updateSorting()
   },
   editingGroup: null,
   editingGroupID: undefined,
   // playingGroups: [],
-  soughtGroups: window.audio.Groups.GetAll().groups,
   searchForGroups(searchText) {
     set({
       sorting: produce(get().sorting, (draft) => {
@@ -217,7 +250,7 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
   },
   updateSorting() {
     const searchText = get().sorting.search
-    const soughtGroups = searchGroups(searchText)
+    const soughtGroups = searchGroups(get().groups, searchText)
 
     const sorting = get().sorting
     const filteredGroups = soughtGroups.filter(filterToVariants(sorting.soundTypes))
@@ -225,19 +258,30 @@ export const createGroupSlice: StateCreator<GroupSlice, [], [], GroupSlice> = (s
       ? filteredGroups.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type))
       : filteredGroups
 
+    // Show any groups that are playing that aren't actively shown by the current search/filter
+    // criteria.
+    const filteredGroupIDs = new Set(filteredGroups.map((g) => g.id))
+    const playingGroupObjs = get().groups.filter(
+      (g) => get().playingGroups.includes(g.id) && !filteredGroupIDs.has(g.id)
+    )
+    const sortedPlayingGroups = sorting.sorting
+      ? playingGroupObjs.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type))
+      : playingGroupObjs
+
+    const groupsToShow = [...sortedPlayingGroups, ...sortedGroups]
+
     set({
-      soughtGroups: sortedGroups,
-      pinnedSearches: window.audio.Groups.GetPinnedSearches({}).pinnedSearches
+      soughtGroups: groupsToShow
     })
   },
-  pinnedSearches: window.audio.Groups.GetPinnedSearches({}).pinnedSearches,
-  updatePinnedSearches(newSearches) {
-    window.audio.Groups.UpdatePinnedSearches({
+  async updatePinnedSearches(newSearches) {
+    await window.audio.Groups.UpdatePinnedSearches({
       newPinnedSearches: newSearches
     })
 
     set({
-      groups: window.audio.Groups.GetAll().groups
+      pinnedSearches: newSearches,
+      groups: (await window.audio.Groups.GetAll()).groups
     })
     get().updateSorting()
   },
@@ -329,16 +373,14 @@ function sortGroups(
 }
 
 /**
- * Performs a fuzzy search over all groups by name, tags, and variant; returns all groups when the query is empty.
+ * Performs a fuzzy search over `groups` by name, tags, and variant; returns all groups when the query is empty.
  */
-function searchGroups(searchText: string) {
-  const allGroups = window.audio.Groups.GetAll().groups
-
+function searchGroups(groups: ISoundGroup[], searchText: string) {
   if (searchText === '') {
-    return allGroups
+    return groups
   }
 
-  const fuseSearch = new fuse(allGroups, {
+  const fuseSearch = new fuse<ISoundGroup>(groups, {
     keys: ['name', 'tags', 'variant'],
     threshold: 0.1
   })

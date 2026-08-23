@@ -62,7 +62,7 @@ const mockSoundscapeState = vi.hoisted(() => {
 })
 
 vi.mock('@renderer/rpgAudioEngine/manager/soundscapeManager', () => ({
-  SoundscapeManager: mockSoundscapeState.MockSoundscapeManager
+  Conductor: mockSoundscapeState.MockSoundscapeManager
 }))
 
 // ---------------------------------------------------------------------------
@@ -219,13 +219,13 @@ describe('SoundSlice', () => {
       expect(mockSoundscapeState.getInstance().setMusicVolume).toHaveBeenCalledWith(75)
     })
 
-    it('updates activeSoundtrack when EffectUpdated fires with an active soundtrack', () => {
+    it('updates activeSoundtrack when EffectUpdated fires with an active soundtrack', async () => {
       const gid = makeGroupId(1)
       const group = makeSourceGroup(gid, 'Soundtrack')
       const store = createStore([group])
       const soundscape = mockSoundscapeState.getInstance()
 
-      mockAudio.Groups.Get.mockReturnValue({ group })
+      mockAudio.Groups.Get.mockResolvedValue({ group })
       soundscape._activeSoundtrack = {
         id: gid,
         getActiveSong: vi.fn().mockReturnValue({ name: 'Test Song', targetVolume: 80, audio: {} }),
@@ -233,6 +233,8 @@ describe('SoundSlice', () => {
       }
 
       soundscape._fire(ManagerListenerType.EffectUpdated)
+      // handleAlbumUpdate is async (window.audio.Groups.Get crosses IPC) - let its promise settle.
+      await Promise.resolve()
 
       expect(store.getState().activeSoundtrack?.volume).toBe(80)
     })

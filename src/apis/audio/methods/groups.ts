@@ -4,7 +4,6 @@ import path from 'node:path'
 import { deleteFile, getFileSize, saveSoundEffect } from './fs'
 import crypto from 'node:crypto'
 import { SupportedFileTypes } from '../supportedFileTypes'
-import { GetAppDataPath } from '../../../utils/paths'
 import {
   ISoundGroup,
   SequenceElementID,
@@ -37,6 +36,7 @@ import {
   GetPinnedSearchesResponse
 } from '../types/groups'
 import { isSequenceGroup, isSourceGroup } from './typePredicates'
+import { SettingsConfig } from '../../settings/config'
 
 /**
  * Files larger than this threshold (in MB) will use HTML5 audio instead of the Web Audio API,
@@ -356,7 +356,7 @@ export const GroupsAudioAPI: IGroups = {
 
     const effectPromises = group.effects.map<Promise<SoundEffectWithPlayerDetails>>(
       async (effect) => {
-        const appDataPath = GetAppDataPath() + '/'
+        const appDataPath = SettingsConfig.Config.audioStorageFolder + '/'
         const actualSystemPath = effect.path.replace('aud://', appDataPath)
 
         const srcFileSizeInMb = await getFileSize(actualSystemPath)

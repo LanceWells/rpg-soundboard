@@ -8,7 +8,9 @@
       "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\lance\\\\Projects\\\\rpg-soundboard\\\\src\" -Recurse -Directory)",
       "Bash(Select-Object FullName)",
       "Bash(grep -rn \"^\\\\s*//.*\\\\\\(import\\\\|function\\\\|const\\\\|let\\\\|var\\\\|class\\\\|interface\\\\\\)\" c:/Users/lance/Projects/rpg-soundboard/src --include=\"*.ts\" --include=\"*.tsx\")",
-      "Bash(npm ls *)"
+      "Bash(npm ls *)",
+      "Bash(npm run *)",
+      "PowerShell(Get-Process electron -ErrorAction SilentlyContinue)"
     ]
   }
 }

@@ -13,6 +13,7 @@ type MockAudio = {
     GetPinnedSearches: ReturnType<typeof vi.fn>
     Get: ReturnType<typeof vi.fn>
     Create: ReturnType<typeof vi.fn>
+    CreateBulk: ReturnType<typeof vi.fn>
     CreateSequence: ReturnType<typeof vi.fn>
     Update: ReturnType<typeof vi.fn>
     UpdateSequence: ReturnType<typeof vi.fn>
@@ -45,23 +46,26 @@ function makeGroup(id: GroupID, overrides: Partial<SoundGroupSource> = {}): Soun
 }
 
 // ---------------------------------------------------------------------------
-// window.audio mock — set up fresh before each test, torn down after
+// window.audio mock — set up fresh before each test, torn down after. Every
+// window.audio call now crosses ipcRenderer.invoke, so every mock resolves a
+// Promise rather than returning a value directly.
 // ---------------------------------------------------------------------------
 let mockAudio: MockAudio
 
 beforeEach(() => {
   mockAudio = {
     Groups: {
-      GetAll: vi.fn().mockReturnValue({ groups: [] }),
-      GetPinnedSearches: vi.fn().mockReturnValue({ pinnedSearches: [] }),
+      GetAll: vi.fn().mockResolvedValue({ groups: [] }),
+      GetPinnedSearches: vi.fn().mockResolvedValue({ pinnedSearches: [] }),
       Get: vi.fn(),
       Create: vi.fn(),
+      CreateBulk: vi.fn(),
       CreateSequence: vi.fn(),
       Update: vi.fn(),
       UpdateSequence: vi.fn(),
       Delete: vi.fn(),
       GetSounds: vi.fn().mockResolvedValue({ variant: 'Default', sounds: [] }),
-      UpdatePinnedSearches: vi.fn().mockReturnValue({})
+      UpdatePinnedSearches: vi.fn().mockResolvedValue({})
     }
   }
   vi.stubGlobal('audio', mockAudio)
@@ -72,30 +76,30 @@ afterEach(() => {
 })
 
 // ---------------------------------------------------------------------------
-// Store factory — configures the mock's initial return values then creates
-// a fresh, isolated Zustand store using only the group slice.
+// Store factory — creates a fresh, isolated Zustand store using only the
+// group slice, and seeds `groups`/`pinnedSearches` directly via `setState`.
+// `groups`/`soughtGroups`/`pinnedSearches` start empty until `initialize()`
+// resolves (it crosses IPC, so the store can't populate them synchronously at
+// construction time anymore) - most tests don't care about that bootstrap
+// itself, so they seed state directly; `initialize()` gets its own tests below.
 // ---------------------------------------------------------------------------
 function createStore(groups: ISoundGroup[] = [], pinnedSearches: string[] = []) {
-  mockAudio.Groups.GetAll.mockReturnValue({ groups })
-  mockAudio.Groups.GetPinnedSearches.mockReturnValue({ pinnedSearches })
-  return create<GroupSlice>()(createGroupSlice)
+  const store = create<GroupSlice>()(createGroupSlice)
+  store.setState({ groups, pinnedSearches })
+  store.getState().updateSorting()
+  return store
 }
 
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 describe('GroupSlice', () => {
-  describe('initialization', () => {
-    it('loads groups from window.audio.Groups.GetAll()', () => {
-      const g = makeGroup(makeGroupId(1))
-      const store = createStore([g])
-      expect(store.getState().groups).toHaveLength(1)
-      expect(store.getState().groups[0].id).toBe(g.id)
-    })
-
-    it('loads pinnedSearches from window.audio.Groups.GetPinnedSearches()', () => {
-      const store = createStore([], ['combat', 'tavern'])
-      expect(store.getState().pinnedSearches).toEqual(['combat', 'tavern'])
+  describe('initial state', () => {
+    it('starts with empty groups/soughtGroups/pinnedSearches before initialize() resolves', () => {
+      const store = create<GroupSlice>()(createGroupSlice)
+      expect(store.getState().groups).toEqual([])
+      expect(store.getState().soughtGroups).toEqual([])
+      expect(store.getState().pinnedSearches).toEqual([])
     })
 
     it('initializes searchText as empty string', () => {
@@ -110,18 +114,50 @@ describe('GroupSlice', () => {
     })
   })
 
+  describe('initialize()', () => {
+    it('loads groups from window.audio.Groups.GetAll()', async () => {
+      const g = makeGroup(makeGroupId(1))
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g] })
+      const store = create<GroupSlice>()(createGroupSlice)
+
+      await store.getState().initialize()
+
+      expect(store.getState().groups).toHaveLength(1)
+      expect(store.getState().groups[0].id).toBe(g.id)
+    })
+
+    it('loads pinnedSearches from window.audio.Groups.GetPinnedSearches()', async () => {
+      mockAudio.Groups.GetPinnedSearches.mockResolvedValue({
+        pinnedSearches: ['combat', 'tavern']
+      })
+      const store = create<GroupSlice>()(createGroupSlice)
+
+      await store.getState().initialize()
+
+      expect(store.getState().pinnedSearches).toEqual(['combat', 'tavern'])
+    })
+
+    it('populates soughtGroups', async () => {
+      const g = makeGroup(makeGroupId(1))
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g] })
+      const store = create<GroupSlice>()(createGroupSlice)
+
+      await store.getState().initialize()
+
+      expect(store.getState().soughtGroups).toHaveLength(1)
+    })
+  })
+
   describe('getGroup()', () => {
-    it('returns the group from window.audio.Groups.Get()', () => {
+    it('returns the group from local state', () => {
       const g = makeGroup(makeGroupId(1))
       const store = createStore([g])
-      mockAudio.Groups.Get.mockReturnValue({ group: g })
       const result = store.getState().getGroup(g.id)
       expect(result).toEqual(g)
     })
 
     it('throws when the group is not found', () => {
       const store = createStore()
-      mockAudio.Groups.Get.mockReturnValue({ group: undefined })
       expect(() => store.getState().getGroup(makeGroupId(99))).toThrow()
     })
   })
@@ -130,7 +166,6 @@ describe('GroupSlice', () => {
     it('returns the group when it is a source type', () => {
       const g = makeGroup(makeGroupId(1))
       const store = createStore([g])
-      mockAudio.Groups.Get.mockReturnValue({ group: g })
       const result = store.getState().getGroupSource(g.id)
       expect(result.type).toBe('source')
     })
@@ -146,19 +181,18 @@ describe('GroupSlice', () => {
         sequence: []
       }
       const store = createStore([g])
-      mockAudio.Groups.Get.mockReturnValue({ group: g })
       expect(() => store.getState().getGroupSource(g.id)).toThrow()
     })
   })
 
   describe('addGroup()', () => {
-    it('calls window.audio.Groups.Create and updates groups', () => {
+    it('calls window.audio.Groups.Create and updates groups', async () => {
       const g = makeGroup(makeGroupId(1))
       const store = createStore()
-      mockAudio.Groups.Create.mockReturnValue({ group: g })
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [g] })
+      mockAudio.Groups.Create.mockResolvedValue({ group: g })
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g] })
 
-      store.getState().addGroup({
+      await store.getState().addGroup({
         name: g.name,
         icon: g.icon,
         variant: g.variant,
@@ -172,14 +206,35 @@ describe('GroupSlice', () => {
     })
   })
 
+  describe('addBulkGroups()', () => {
+    it('calls window.audio.Groups.CreateBulk and refreshes groups - regression test: the board used to only pick up bulk-created groups after an app restart, since bulkUpload/form.tsx called window.audio.Groups.CreateBulk directly instead of going through the store', async () => {
+      const g1 = makeGroup(makeGroupId(1))
+      const g2 = makeGroup(makeGroupId(2))
+      const store = createStore()
+      mockAudio.Groups.CreateBulk.mockResolvedValue({})
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [g1, g2] })
+
+      await store.getState().addBulkGroups({
+        commonTags: ['tag'],
+        groups: []
+      })
+
+      expect(mockAudio.Groups.CreateBulk).toHaveBeenCalledWith({
+        commonTags: ['tag'],
+        groups: []
+      })
+      expect(store.getState().groups).toHaveLength(2)
+    })
+  })
+
   describe('deleteGroup()', () => {
-    it('calls window.audio.Groups.Delete and updates groups', () => {
+    it('calls window.audio.Groups.Delete and updates groups', async () => {
       const g = makeGroup(makeGroupId(1))
       const store = createStore([g])
-      mockAudio.Groups.Delete.mockReturnValue({})
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [] })
+      mockAudio.Groups.Delete.mockResolvedValue({})
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [] })
 
-      store.getState().deleteGroup(g.id)
+      await store.getState().deleteGroup(g.id)
 
       expect(mockAudio.Groups.Delete).toHaveBeenCalledWith({ groupID: g.id })
       expect(store.getState().groups).toHaveLength(0)
@@ -187,14 +242,14 @@ describe('GroupSlice', () => {
   })
 
   describe('updateGroup()', () => {
-    it('calls window.audio.Groups.Update and refreshes groups', () => {
+    it('calls window.audio.Groups.Update and refreshes groups', async () => {
       const g = makeGroup(makeGroupId(1))
       const updated = makeGroup(makeGroupId(1), { name: 'Updated' })
       const store = createStore([g])
-      mockAudio.Groups.Update.mockReturnValue({ group: updated })
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [updated] })
+      mockAudio.Groups.Update.mockResolvedValue({ group: updated })
+      mockAudio.Groups.GetAll.mockResolvedValue({ groups: [updated] })
 
-      store.getState().updateGroup({
+      await store.getState().updateGroup({
         groupID: g.id,
         name: 'Updated',
         icon: g.icon,
@@ -214,7 +269,6 @@ describe('GroupSlice', () => {
       const g1 = makeGroup(makeGroupId(1), { tags: ['combat', 'indoor'] })
       const g2 = makeGroup(makeGroupId(2), { tags: ['outdoor', 'combat'] })
       const store = createStore([g1, g2])
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [g1, g2] })
 
       const tags = store.getState().getTags()
       expect(tags).toBeInstanceOf(Set)
@@ -226,7 +280,6 @@ describe('GroupSlice', () => {
 
     it('returns an empty Set when no groups have tags', () => {
       const store = createStore()
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [] })
       expect(store.getState().getTags().size).toBe(0)
     })
   })
@@ -280,7 +333,6 @@ describe('GroupSlice', () => {
     it('returns all groups when searchText is empty', () => {
       const groups = [makeGroup(makeGroupId(1)), makeGroup(makeGroupId(2))]
       const store = createStore(groups)
-      mockAudio.Groups.GetAll.mockReturnValue({ groups })
       store.getState().searchForGroups('', ['source'])
       expect(store.getState().soughtGroups).toHaveLength(2)
     })
@@ -289,7 +341,6 @@ describe('GroupSlice', () => {
       const g1 = makeGroup(makeGroupId(1), { name: 'Dragon Roar' })
       const g2 = makeGroup(makeGroupId(2), { name: 'Tavern Music' })
       const store = createStore([g1, g2])
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [g1, g2] })
       store.getState().searchForGroups('Dragon', ['source'])
       expect(store.getState().soughtGroups.some((g) => g.name === 'Dragon Roar')).toBe(true)
     })
@@ -305,20 +356,21 @@ describe('GroupSlice', () => {
     it('calls searchForGroups immediately when skipDebounce is true', () => {
       const groups = [makeGroup(makeGroupId(1), { name: 'Forest' })]
       const store = createStore(groups)
-      mockAudio.Groups.GetAll.mockReturnValue({ groups })
       store.getState().setSearchText('', true)
       expect(store.getState().soughtGroups).toHaveLength(1)
     })
   })
 
   describe('updatePinnedSearches()', () => {
-    it('calls window.audio.Groups.UpdatePinnedSearches with the new searches', () => {
+    it('calls window.audio.Groups.UpdatePinnedSearches with the new searches and updates state', async () => {
       const store = createStore()
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [] })
-      store.getState().updatePinnedSearches(['combat', 'exploration'])
+
+      await store.getState().updatePinnedSearches(['combat', 'exploration'])
+
       expect(mockAudio.Groups.UpdatePinnedSearches).toHaveBeenCalledWith({
         newPinnedSearches: ['combat', 'exploration']
       })
+      expect(store.getState().pinnedSearches).toEqual(['combat', 'exploration'])
     })
   })
 
@@ -328,7 +380,6 @@ describe('GroupSlice', () => {
       const gB = makeGroup(makeGroupId(2), { name: 'Beta' })
       const gC = makeGroup(makeGroupId(3), { name: 'Gamma' })
       const store = createStore([gC, gA, gB])
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [gC, gA, gB] })
 
       store.getState().setSorting({ type: 'name', order: 'asc' })
 
@@ -341,7 +392,6 @@ describe('GroupSlice', () => {
       const gB = makeGroup(makeGroupId(2), { name: 'Beta' })
       const gC = makeGroup(makeGroupId(3), { name: 'Gamma' })
       const store = createStore([gA, gB, gC])
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [gA, gB, gC] })
 
       store.getState().setSorting({ type: 'name', order: 'desc' })
 
@@ -353,7 +403,6 @@ describe('GroupSlice', () => {
       const gDef = makeGroup(makeGroupId(1), { variant: 'Default' })
       const gLoop = makeGroup(makeGroupId(2), { variant: 'Looping' })
       const store = createStore([gDef, gLoop])
-      mockAudio.Groups.GetAll.mockReturnValue({ groups: [gDef, gLoop] })
 
       store.getState().toggleVariantFilter('Looping')
 

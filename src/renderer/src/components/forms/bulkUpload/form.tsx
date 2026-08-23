@@ -6,6 +6,7 @@ import { GenButtonLoaded, GenButtonLoading } from './genButton'
 import { CloseIcon } from '@renderer/assets/icons'
 import { Tag, TagInput } from '../sound/components/tagInput'
 import { useNavigate } from '@tanstack/react-router'
+import { useAudioStore } from '@renderer/stores/audio/audioStore'
 
 /**
  * Form component that handles bulk upload of audio files, including file selection, preview, tagging, and submission.
@@ -19,6 +20,7 @@ export function BulkUploadFiles() {
   })
 
   const nav = useNavigate()
+  const addBulkGroups = useAudioStore((store) => store.addBulkGroups)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { formState, handleSubmit, setValue, watch } = methods
 
@@ -28,7 +30,9 @@ export function BulkUploadFiles() {
   const onSubmit = async (data: FormInput) => {
     const groups = data.bulkSounds.filter((b) => b.state === 'loaded').map((b) => b.button)
 
-    await window.audio.Groups.CreateBulk({
+    // Go through the store (not window.audio.Groups.CreateBulk directly) so the board's cached
+    // group list gets refreshed - otherwise the newly-created groups only show up after a restart.
+    await addBulkGroups({
       commonTags: data.tags,
       groups
     })
@@ -59,8 +63,7 @@ export function BulkUploadFiles() {
     }
 
     const acceptedFilesAsButtons: BulkButtonStates = files.reduce<BulkButtonStates>((acc, curr) => {
-      const { webUtils } = require('electron')
-      const path = webUtils.getPathForFile(curr)
+      const path = window.electronApi.getFilePath(curr)
       const nonNumberedName = curr.name
         // Extension
         .replace(/\.[\w]+/g, '')
