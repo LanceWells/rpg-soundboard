@@ -1,9 +1,9 @@
-import { app, shell, BrowserWindow, protocol, net, session } from 'electron'
+import { app, shell, BrowserWindow, protocol, session } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { AudProtocolPrefix } from '../apis/audProtocol/aud'
-import url from 'url'
+import { serveFile } from '../apis/audProtocol/serveFile'
 import { SettingsConfig } from '../apis/settings/config'
 import { registerAllIpcHandlers } from './ipc'
 
@@ -115,9 +115,8 @@ app.whenReady().then(async () => {
     // rather than trusting this instance's cache, which would otherwise go stale until restart.
     const configFilePath = SettingsConfig.reloadFromDisk().audioStorageFolder
     const pathWithDir = join(configFilePath, filePath)
-    const pathToFileUrl = url.pathToFileURL(pathWithDir)
 
-    return net.fetch(pathToFileUrl.toString(), { headers: request.headers })
+    return serveFile(pathWithDir, request.headers.get('range'))
   })
 
   registerAllIpcHandlers()

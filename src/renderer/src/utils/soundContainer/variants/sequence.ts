@@ -140,8 +140,10 @@ export class SequenceSoundContainer implements ISoundContainer {
           return acc
         }
 
+        // A duration of 0 means it couldn't be determined - still play the element (it just won't
+        // push back the elements after it) rather than silently dropping it from the sequence.
         const thisContainerDuration = this.durationMap.get(curr.id)
-        if (thisContainerDuration) {
+        if (thisContainerDuration !== undefined) {
           acc.effects.push({
             delay: acc.runningTimer,
             effect: curr.id

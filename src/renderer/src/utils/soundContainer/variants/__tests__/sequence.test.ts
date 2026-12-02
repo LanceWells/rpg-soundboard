@@ -422,5 +422,36 @@ describe('SequenceSoundContainer', () => {
       expect(c1.Play).toHaveBeenCalledTimes(1)
       expect(c2.Play).toHaveBeenCalledTimes(1)
     })
+
+    it('still plays elements whose duration could not be determined', async () => {
+      mockContainerFactory.MockNewSoundContainer.mockImplementation(() => {
+        const c = mockContainerFactory.createMockContainer()
+        c.GetDuration.mockResolvedValue(0)
+        return c
+      })
+
+      const gid = makeGroupId(1)
+      const sc = new SequenceSoundContainer(
+        {
+          effectGroups: [1, 2, 3].map((n) => ({
+            type: 'group' as const,
+            id: makeSeqId(n),
+            groupID: gid,
+            effects: [makeEffect()],
+            variant: 'Default' as const
+          }))
+        },
+        2
+      )
+      await sc.Init()
+
+      sc.Play()
+      await vi.runAllTimersAsync()
+
+      expect(mockContainerFactory.containers).toHaveLength(3)
+      for (const c of mockContainerFactory.containers) {
+        expect(c.Play).toHaveBeenCalledTimes(1)
+      }
+    })
   })
 })
