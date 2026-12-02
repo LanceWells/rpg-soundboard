@@ -44,6 +44,26 @@ export type PreviewSoundResponse = {
 }
 
 /**
+ * The request object for {@link ISounds.GetCoverArt}.
+ */
+export type GetCoverArtRequest = {
+  /**
+   * The path of the sound file, either an `aud://` path or an absolute path on disk.
+   */
+  path: string
+}
+
+/**
+ * The response object for {@link ISounds.GetCoverArt}.
+ */
+export type GetCoverArtResponse = {
+  /**
+   * A `data:` URL for the file's embedded cover art, or `null` if it has none.
+   */
+  coverArt: string | null
+}
+
+/**
  * A fragment of the larger audio interface.
  *
  * These items refer to sound-related actions that are not part of a particular container type.
@@ -55,4 +75,11 @@ export interface ISounds {
    * @param request See {@link PreviewSoundRequest}.
    */
   Preview(request: PreviewSoundRequest): Promise<PreviewSoundResponse>
+
+  /**
+   * Extracts the cover art embedded in a sound file (e.g. an album cover in an MP3 or FLAC), using
+   * ffmpeg. Results are cached per file.
+   * @param request See {@link GetCoverArtRequest}.
+   */
+  GetCoverArt(request: GetCoverArtRequest): Promise<GetCoverArtResponse>
 }

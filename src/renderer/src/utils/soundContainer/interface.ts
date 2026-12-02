@@ -65,11 +65,12 @@ export type SoundContainerSetup<
 }
 
 /**
- * Bundles an RpgAudio player with its display name and intended target volume.
+ * Bundles an RpgAudio player with its display name, source path and intended target volume.
  */
 export type RpgAudioContainer = {
   targetVolume: number
   name: string
+  path: string
   audio: RpgAudio
 }
 

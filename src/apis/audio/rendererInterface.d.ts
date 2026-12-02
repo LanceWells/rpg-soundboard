@@ -22,7 +22,13 @@ import type {
   UpdatePinnedSearchesResponse,
   IGroups
 } from './types/groups'
-import type { PreviewSoundRequest, PreviewSoundResponse, ISounds } from './types/sounds'
+import type {
+  PreviewSoundRequest,
+  PreviewSoundResponse,
+  GetCoverArtRequest,
+  GetCoverArtResponse,
+  ISounds
+} from './types/sounds'
 import type {
   GenGroupInputRequest,
   GenGroupInputResponse,
@@ -58,6 +64,7 @@ export interface IGroupsRenderer {
  */
 export interface ISoundsRenderer {
   Preview(request: PreviewSoundRequest): Promise<PreviewSoundResponse>
+  GetCoverArt(request: GetCoverArtRequest): Promise<GetCoverArtResponse>
 }
 
 /**

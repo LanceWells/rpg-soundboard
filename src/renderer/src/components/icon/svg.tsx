@@ -117,15 +117,15 @@ export function GroupSvgIcon(props: GroupSvgIconProps) {
   return (
     <div
       className={`
-      w-[120px]
-      h-[120px]
+      w-[100px]
+      h-[100px]
       relative
     `}
     >
       <div
         className={`
-          w-[120px]
-          h-[120px]
+          w-[100px]
+          h-[100px]
           transition-opacity
           skeleton
           ${isLoading ? 'opacity-100' : 'opacity-0'}

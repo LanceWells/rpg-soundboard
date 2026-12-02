@@ -112,6 +112,7 @@ export class SoundtrackSoundContainerV2<
   private createAudio(effect: SoundEffectWithPlayerDetails): RpgAudioContainer {
     return {
       name: effect.name,
+      path: effect.path,
       targetVolume: effect.volume,
       audio: new RpgAudio({
         ctx: this.ctx,

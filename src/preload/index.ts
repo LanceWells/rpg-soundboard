@@ -25,7 +25,8 @@ const audio: IAudioRendererApi = {
       ipcRenderer.invoke('audio:groups:update-pinned-searches', request)
   },
   Sounds: {
-    Preview: (request) => ipcRenderer.invoke('audio:sounds:preview', request)
+    Preview: (request) => ipcRenderer.invoke('audio:sounds:preview', request),
+    GetCoverArt: (request) => ipcRenderer.invoke('audio:sounds:get-cover-art', request)
   },
   Icons: {
     GenGroupInput: (request) => ipcRenderer.invoke('audio:icons:gen-group-input', request),

@@ -28,6 +28,10 @@ export type SoundTrackDetails = {
   icon: SoundIcon
   groupName: string
   effectName: string
+  /**
+   * The path of the song that's playing, used to look up its cover art.
+   */
+  effectPath: string | undefined
   groupID: GroupID
   volume: number
 }
@@ -103,6 +107,7 @@ async function handleAlbumUpdate(
       icon: group.icon,
       groupName: group.name,
       effectName: container.getActiveSong()?.name ?? '<unknown song>',
+      effectPath: container.getActiveSong()?.path,
       volume: container.Volume
     }
   })
