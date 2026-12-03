@@ -3,6 +3,7 @@ import { registerSoundsIpc } from './registerSoundsIpc'
 import { registerIconsIpc } from './registerIconsIpc'
 import { registerSettingsIpc } from './registerSettingsIpc'
 import { registerElectronIpc } from './registerElectronIpc'
+import { registerAvatarIpc } from './registerAvatarIpc'
 
 /**
  * Registers every `ipcMain.handle` channel that the renderer's `window.audio`/`window.settings`/
@@ -14,4 +15,5 @@ export function registerAllIpcHandlers(): void {
   registerIconsIpc()
   registerSettingsIpc()
   registerElectronIpc()
+  registerAvatarIpc()
 }

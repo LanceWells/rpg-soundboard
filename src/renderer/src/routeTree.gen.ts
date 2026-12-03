@@ -10,14 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as CharactersRouteImport } from './routes/characters'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SoundCreateRouteImport } from './routes/sound/create'
 import { Route as SoundBulkUploadRouteImport } from './routes/sound/bulkUpload'
+import { Route as OverlayCharacterIdRouteImport } from './routes/overlay.$characterId'
 import { Route as SoundGroupIdEditRouteImport } from './routes/sound/$groupId/edit'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CharactersRoute = CharactersRouteImport.update({
+  id: '/characters',
+  path: '/characters',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +42,11 @@ const SoundBulkUploadRoute = SoundBulkUploadRouteImport.update({
   path: '/sound/bulkUpload',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OverlayCharacterIdRoute = OverlayCharacterIdRouteImport.update({
+  id: '/overlay/$characterId',
+  path: '/overlay/$characterId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SoundGroupIdEditRoute = SoundGroupIdEditRouteImport.update({
   id: '/sound/$groupId/edit',
   path: '/sound/$groupId/edit',
@@ -43,14 +55,18 @@ const SoundGroupIdEditRoute = SoundGroupIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/characters': typeof CharactersRoute
   '/settings': typeof SettingsRoute
+  '/overlay/$characterId': typeof OverlayCharacterIdRoute
   '/sound/bulkUpload': typeof SoundBulkUploadRoute
   '/sound/create': typeof SoundCreateRoute
   '/sound/$groupId/edit': typeof SoundGroupIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/characters': typeof CharactersRoute
   '/settings': typeof SettingsRoute
+  '/overlay/$characterId': typeof OverlayCharacterIdRoute
   '/sound/bulkUpload': typeof SoundBulkUploadRoute
   '/sound/create': typeof SoundCreateRoute
   '/sound/$groupId/edit': typeof SoundGroupIdEditRoute
@@ -58,7 +74,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/characters': typeof CharactersRoute
   '/settings': typeof SettingsRoute
+  '/overlay/$characterId': typeof OverlayCharacterIdRoute
   '/sound/bulkUpload': typeof SoundBulkUploadRoute
   '/sound/create': typeof SoundCreateRoute
   '/sound/$groupId/edit': typeof SoundGroupIdEditRoute
@@ -67,21 +85,27 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/characters'
     | '/settings'
+    | '/overlay/$characterId'
     | '/sound/bulkUpload'
     | '/sound/create'
     | '/sound/$groupId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/characters'
     | '/settings'
+    | '/overlay/$characterId'
     | '/sound/bulkUpload'
     | '/sound/create'
     | '/sound/$groupId/edit'
   id:
     | '__root__'
     | '/'
+    | '/characters'
     | '/settings'
+    | '/overlay/$characterId'
     | '/sound/bulkUpload'
     | '/sound/create'
     | '/sound/$groupId/edit'
@@ -89,7 +113,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CharactersRoute: typeof CharactersRoute
   SettingsRoute: typeof SettingsRoute
+  OverlayCharacterIdRoute: typeof OverlayCharacterIdRoute
   SoundBulkUploadRoute: typeof SoundBulkUploadRoute
   SoundCreateRoute: typeof SoundCreateRoute
   SoundGroupIdEditRoute: typeof SoundGroupIdEditRoute
@@ -102,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/characters': {
+      id: '/characters'
+      path: '/characters'
+      fullPath: '/characters'
+      preLoaderRoute: typeof CharactersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -125,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SoundBulkUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/overlay/$characterId': {
+      id: '/overlay/$characterId'
+      path: '/overlay/$characterId'
+      fullPath: '/overlay/$characterId'
+      preLoaderRoute: typeof OverlayCharacterIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sound/$groupId/edit': {
       id: '/sound/$groupId/edit'
       path: '/sound/$groupId/edit'
@@ -137,7 +177,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CharactersRoute: CharactersRoute,
   SettingsRoute: SettingsRoute,
+  OverlayCharacterIdRoute: OverlayCharacterIdRoute,
   SoundBulkUploadRoute: SoundBulkUploadRoute,
   SoundCreateRoute: SoundCreateRoute,
   SoundGroupIdEditRoute: SoundGroupIdEditRoute,

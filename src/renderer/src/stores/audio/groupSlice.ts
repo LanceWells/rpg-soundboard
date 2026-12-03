@@ -10,6 +10,7 @@ import {
 import { StateCreator } from 'zustand'
 import { produce } from 'immer'
 import { isSourceGroup } from '@renderer/utils/typePredicates'
+import { debounce } from '@renderer/utils/debounce'
 import fuse from 'fuse.js'
 import { ColorOptions } from '@renderer/components/forms/sound/types'
 import { SoundVariants } from 'src/apis/audio/types/soundVariants'
@@ -399,19 +400,6 @@ function searchGroups(groups: ISoundGroup[], searchText: string) {
 
   const soughtGroups = results.map((r) => r.item)
   return soughtGroups
-}
-
-/**
- * Creates a debounced wrapper around `callback` that delays invocation by `wait` milliseconds.
- */
-function debounce<T extends (...args: any) => any>(callback: T, wait: number) {
-  let timeoutId: number | undefined = undefined
-  return (...args: Parameters<T>) => {
-    window.clearTimeout(timeoutId)
-    timeoutId = window.setTimeout(() => {
-      callback(...args)
-    }, wait)
-  }
 }
 
 /**

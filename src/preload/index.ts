@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { IAudioRendererApi } from '../apis/audio/rendererInterface'
 import type { ISettingsRendererApi } from '../apis/settings/rendererApi'
+import type { IAvatarsRendererApi } from '../apis/avatars/rendererApi'
 import type { MoveSoundsProgress } from '../apis/settings/types/moveSounds'
 
 /**
@@ -66,8 +67,26 @@ const electronApi = {
   }
 }
 
+/**
+ * Renderer-facing `window.avatars` bridge for the OBS character overlays. See
+ * `src/main/ipc/registerAvatarIpc.ts`.
+ */
+const avatars: IAvatarsRendererApi = {
+  GetAll: () => ipcRenderer.invoke('avatars:get-all'),
+  Create: (request) => ipcRenderer.invoke('avatars:create', request),
+  Rename: (request) => ipcRenderer.invoke('avatars:rename', request),
+  Delete: (request) => ipcRenderer.invoke('avatars:delete', request),
+  SetImage: (request) => ipcRenderer.invoke('avatars:set-image', request),
+  SetMic: (mic) => ipcRenderer.invoke('avatars:set-mic', mic),
+  SetTalking: (talking) => ipcRenderer.send('avatars:set-talking', talking),
+  CopyText: (text) => ipcRenderer.invoke('avatars:copy-text', text),
+  // Fixed for the app's lifetime, so read once, synchronously, before the page's code needs it.
+  ServerOrigin: ipcRenderer.sendSync('avatars:server-origin')
+}
+
 try {
   contextBridge.exposeInMainWorld('audio', audio)
+  contextBridge.exposeInMainWorld('avatars', avatars)
   contextBridge.exposeInMainWorld('settings', settings)
   contextBridge.exposeInMainWorld('electronApi', electronApi)
 } catch (error) {

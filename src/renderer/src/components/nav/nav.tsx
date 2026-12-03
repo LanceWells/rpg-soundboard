@@ -4,6 +4,7 @@ import { Route as CreateSoundRoute } from '@renderer/routes/sound/create'
 import { Route as BoardRoute } from '@renderer/routes/'
 import { Route as BulkUploadRoute } from '@renderer/routes/sound/bulkUpload'
 import { Route as SettingsRoute } from '@renderer/routes/settings'
+import { Route as CharactersRoute } from '@renderer/routes/characters'
 import { Playback } from '../playback/playback'
 import { SearchBox } from '../search/search'
 import { SearchPins } from '../search/pins'
@@ -46,6 +47,9 @@ export function Nav() {
         </li>
         <li>
           <Link to={SettingsRoute.fullPath}>Settings</Link>
+        </li>
+        <li>
+          <Link to={CharactersRoute.fullPath}>Characters</Link>
         </li>
       </ul>
       <Playback />

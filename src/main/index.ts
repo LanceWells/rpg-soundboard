@@ -6,6 +6,7 @@ import { AudProtocolPrefix } from '../apis/audProtocol/aud'
 import { serveFile } from '../apis/audProtocol/serveFile'
 import { SettingsConfig } from '../apis/settings/config'
 import { registerAllIpcHandlers } from './ipc'
+import { AvatarServerOrigin, startAvatarServer } from './avatarServer'
 
 function createWindow(): void {
   // Create the browser window.
@@ -19,7 +20,11 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      // The window measures the mic for the OBS character overlays, which has to keep working
+      // while the app is minimised or behind OBS. Chromium otherwise slows timers right down in
+      // background windows.
+      backgroundThrottling: false
     }
   })
 
@@ -95,9 +100,11 @@ app.whenReady().then(async () => {
     // `data:audio/...;base64,...` URLs (see SoundsAudioAPI.Preview) rather than served through the
     // `aud://` protocol - `aud://` is registered with `bypassCSP: true`, so it never needed this,
     // but plain `data:` URLs still go through the normal fetch/CSP pipeline.
+    // The characters page shows images from, and listens to, the avatar server.
+    const avatarServer = AvatarServerOrigin
     const csp = is.dev
-      ? "default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' data: http://localhost:* ws://localhost:*"
-      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' data:"
+      ? `default-src 'self' http://localhost:* ws://localhost:*; script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:*; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: ${avatarServer}; connect-src 'self' data: http://localhost:* ws://localhost:* ${avatarServer}`
+      : `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: ${avatarServer}; connect-src 'self' data: ${avatarServer}`
 
     callback({
       responseHeaders: {
@@ -120,6 +127,7 @@ app.whenReady().then(async () => {
   })
 
   registerAllIpcHandlers()
+  startAvatarServer()
 
   createWindow()
 

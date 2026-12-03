@@ -14,6 +14,18 @@ export type AudioOutputDevice = {
  * should resolve silently rather than prompting the user.
  */
 export async function listAudioOutputDevices(): Promise<AudioOutputDevice[]> {
+  return listAudioDevices('audiooutput')
+}
+
+/**
+ * Lists the system's available audio input devices (microphones), with labels. See
+ * {@link listAudioOutputDevices} for why this briefly opens the microphone.
+ */
+export async function listAudioInputDevices(): Promise<AudioOutputDevice[]> {
+  return listAudioDevices('audioinput')
+}
+
+async function listAudioDevices(kind: MediaDeviceKind): Promise<AudioOutputDevice[]> {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     stream.getTracks().forEach((t) => t.stop())
@@ -24,7 +36,7 @@ export async function listAudioOutputDevices(): Promise<AudioOutputDevice[]> {
   const devices = await navigator.mediaDevices.enumerateDevices()
 
   return devices
-    .filter((d): d is MediaDeviceInfo => d.kind === 'audiooutput')
+    .filter((d): d is MediaDeviceInfo => d.kind === kind)
     .map((d) => ({
       deviceId: d.deviceId,
       label: d.label || `Unknown device (${d.deviceId.slice(0, 8)})`

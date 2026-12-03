@@ -38,8 +38,10 @@ export abstract class ConfigStorage<T> {
     if (loadedConfig !== null) {
       this._config = loadedConfig
     } else {
+      // Not `this.Config = ...`: a subclass may override that setter, and its override would run
+      // here before the subclass's own constructor has set up the fields it relies on.
       this._config = defaultConfig
-      this.Config = defaultConfig
+      this._save(defaultConfig)
     }
   }
 
@@ -54,6 +56,13 @@ export abstract class ConfigStorage<T> {
    * {WHEN SETTING} - Sets the config. Will store the config to disk.
    */
   set Config(config: T) {
+    this._save(config)
+  }
+
+  /**
+   * Caches the config and writes it to disk.
+   */
+  private _save(config: T) {
     this._config = structuredClone(config)
     try {
       const configStr = JSON.stringify(config)
