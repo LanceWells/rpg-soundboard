@@ -7,6 +7,7 @@ import { ISounds } from '../types/sounds'
 import { SettingsConfig } from '../../settings/config'
 import { stat } from 'node:fs/promises'
 import { extractCoverArt } from '../utils/coverArt'
+import { probeDurationMs } from '../utils/duration'
 
 const ffmpegPath = require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked')
 ffmpeg.setFfmpegPath(ffmpegPath)
@@ -17,6 +18,51 @@ ffmpeg.setFfmpegPath(ffmpegPath)
  */
 const coverArtCache = new Map<string, string | null>()
 const maxCoverArtCacheEntries = 100
+
+/**
+ * Probed durations, keyed the same way as {@link coverArtCache}. Entries are tiny, so the cache
+ * can afford to hold far more of them.
+ */
+const durationCache = new Map<string, number | null>()
+const maxDurationCacheEntries = 5000
+
+/**
+ * Resolves an `aud://` path (or an absolute path, returned as-is) to a path on disk.
+ */
+function resolveSoundPath(soundPath: string): string {
+  // Re-read the storage folder from disk: this process's copy of the settings can go stale when
+  // the folder is changed from the Settings page (see the `aud://` protocol handler).
+  return soundPath.startsWith(`${AudProtocolPrefix}://`)
+    ? path.join(
+        SettingsConfig.reloadFromDisk().audioStorageFolder,
+        soundPath.slice(`${AudProtocolPrefix}://`.length)
+      )
+    : soundPath
+}
+
+/**
+ * Builds a cache key for a file from its path, modified time and size, so that a replaced file
+ * isn't served stale results.
+ * @returns The key, or `null` if the file doesn't exist.
+ */
+async function fileCacheKey(filePath: string): Promise<string | null> {
+  try {
+    const { mtimeMs, size } = await stat(filePath)
+    return `${filePath}|${mtimeMs}|${size}`
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Stores a value in a cache map, evicting the oldest entry once the map is full.
+ */
+function setBounded<T>(cache: Map<string, T>, maxEntries: number, key: string, value: T) {
+  if (cache.size >= maxEntries) {
+    cache.delete(cache.keys().next().value!)
+  }
+  cache.set(key, value)
+}
 
 export const SoundsAudioAPI: ISounds = {
   /**
@@ -72,20 +118,9 @@ export const SoundsAudioAPI: ISounds = {
    * @inheritdoc
    */
   GetCoverArt: async function (request) {
-    // Re-read the storage folder from disk: this process's copy of the settings can go stale when
-    // the folder is changed from the Settings page (see the `aud://` protocol handler).
-    const filePath = request.path.startsWith(`${AudProtocolPrefix}://`)
-      ? path.join(
-          SettingsConfig.reloadFromDisk().audioStorageFolder,
-          request.path.slice(`${AudProtocolPrefix}://`.length)
-        )
-      : request.path
-
-    let cacheKey: string
-    try {
-      const { mtimeMs, size } = await stat(filePath)
-      cacheKey = `${filePath}|${mtimeMs}|${size}`
-    } catch {
+    const filePath = resolveSoundPath(request.path)
+    const cacheKey = await fileCacheKey(filePath)
+    if (cacheKey === null) {
       return { coverArt: null }
     }
 
@@ -94,12 +129,27 @@ export const SoundsAudioAPI: ISounds = {
     }
 
     const coverArt = await extractCoverArt(ffmpegPath, filePath)
-
-    if (coverArtCache.size >= maxCoverArtCacheEntries) {
-      coverArtCache.delete(coverArtCache.keys().next().value!)
-    }
-    coverArtCache.set(cacheKey, coverArt)
+    setBounded(coverArtCache, maxCoverArtCacheEntries, cacheKey, coverArt)
 
     return { coverArt }
+  },
+  /**
+   * @inheritdoc
+   */
+  GetDuration: async function (request) {
+    const filePath = resolveSoundPath(request.path)
+    const cacheKey = await fileCacheKey(filePath)
+    if (cacheKey === null) {
+      return { durationMs: null }
+    }
+
+    if (durationCache.has(cacheKey)) {
+      return { durationMs: durationCache.get(cacheKey)! }
+    }
+
+    const durationMs = await probeDurationMs(ffmpegPath, filePath)
+    setBounded(durationCache, maxDurationCacheEntries, cacheKey, durationMs)
+
+    return { durationMs }
   }
 }

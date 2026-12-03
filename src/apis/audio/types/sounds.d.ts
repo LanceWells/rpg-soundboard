@@ -64,6 +64,26 @@ export type GetCoverArtResponse = {
 }
 
 /**
+ * The request object for {@link ISounds.GetDuration}.
+ */
+export type GetDurationRequest = {
+  /**
+   * The path of the sound file, either an `aud://` path or an absolute path on disk.
+   */
+  path: string
+}
+
+/**
+ * The response object for {@link ISounds.GetDuration}.
+ */
+export type GetDurationResponse = {
+  /**
+   * The length of the sound in milliseconds, or `null` if it couldn't be determined.
+   */
+  durationMs: number | null
+}
+
+/**
  * A fragment of the larger audio interface.
  *
  * These items refer to sound-related actions that are not part of a particular container type.
@@ -82,4 +102,11 @@ export interface ISounds {
    * @param request See {@link GetCoverArtRequest}.
    */
   GetCoverArt(request: GetCoverArtRequest): Promise<GetCoverArtResponse>
+
+  /**
+   * Reads a sound file's length from its headers using ffmpeg (without decoding it). Results are
+   * cached per file.
+   * @param request See {@link GetDurationRequest}.
+   */
+  GetDuration(request: GetDurationRequest): Promise<GetDurationResponse>
 }

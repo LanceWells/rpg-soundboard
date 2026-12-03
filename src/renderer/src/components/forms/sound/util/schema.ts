@@ -38,7 +38,8 @@ const SoundGroupElementSchema: z.ZodType<SoundGroupSequenceElement> = z.discrimi
   z.object({
     type: z.literal('delay'),
     id: z.string() as z.ZodType<SequenceElementID>,
-    msToDelay: z.string().pipe(z.transform((val) => Number.parseInt(val)))
+    // Numbers from the timeline, or strings from older number inputs - accept either.
+    msToDelay: z.coerce.number().int()
   })
 ])
 

@@ -27,6 +27,8 @@ import type {
   PreviewSoundResponse,
   GetCoverArtRequest,
   GetCoverArtResponse,
+  GetDurationRequest,
+  GetDurationResponse,
   ISounds
 } from './types/sounds'
 import type {
@@ -65,6 +67,7 @@ export interface IGroupsRenderer {
 export interface ISoundsRenderer {
   Preview(request: PreviewSoundRequest): Promise<PreviewSoundResponse>
   GetCoverArt(request: GetCoverArtRequest): Promise<GetCoverArtResponse>
+  GetDuration(request: GetDurationRequest): Promise<GetDurationResponse>
 }
 
 /**

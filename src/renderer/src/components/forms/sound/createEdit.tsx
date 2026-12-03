@@ -8,8 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { FormInputSchema } from './util/schema'
 import { SoundVariant } from '@renderer/utils/soundVariants'
 import { IconLookup } from '@renderer/components/icon/iconLookup'
-import { SequenceListLookup } from './components/sequenceListLookup'
-import { SequenceList } from './components/sequenceList'
+import { SequenceTimeline } from './components/timeline/sequenceTimeline'
 
 /**
  * Props for {@link CreateEditSoundForm}.
@@ -160,16 +159,11 @@ function CreateGroupForm() {
 }
 
 function CreateSequenceForm() {
+  // Deliberately not a <fieldset>: the form caps those at 400px, and the timeline wants the room.
   return (
-    <>
-      <fieldset className="fieldset">
-        <legend className="fieldset-legend">SequenceList</legend>
-        <SequenceList />
-      </fieldset>
-      <fieldset className="fieldset">
-        <legend className="fieldset-legend">Group Lookup</legend>
-        <SequenceListLookup />
-      </fieldset>
-    </>
+    <div className="w-full max-w-[1400px] my-2">
+      <h2 className="fieldset-legend">Sequence</h2>
+      <SequenceTimeline />
+    </div>
   )
 }
