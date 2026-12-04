@@ -1,4 +1,4 @@
-import './output.css'
+import './input.css'
 
 import React from 'react'
 import ReactDOM from 'react-dom/client'

@@ -5,7 +5,7 @@ An Electron + React app for managing and playing audio groups during tabletop RP
 ## Commands
 
 ```bash
-npm run dev          # Start electron-vite dev server + Tailwind watcher (runs both in parallel)
+npm run dev          # Start electron-vite dev server (Tailwind is compiled by its Vite plugin)
 npm test             # Run all vitest tests
 npm run lint         # ESLint with auto-fix
 npm run typecheck    # TypeScript check for both node and web tsconfigs
