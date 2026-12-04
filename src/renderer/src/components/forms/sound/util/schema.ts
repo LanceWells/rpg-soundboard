@@ -6,7 +6,7 @@ import {
   SoundGroupSequenceElement
 } from 'src/apis/audio/types/items'
 import * as z from 'zod'
-import { FormInput } from '../types'
+import { AliasRow, FormInput } from '../types'
 
 const SvgIconSchema: z.ZodType<SvgSoundIcon> = z.object({
   foregroundColor: z.string().regex(/^#[a-f0-9]{6}/),
@@ -50,13 +50,39 @@ const CreateSequenceSchema: z.ZodType<CreateSequenceRequest> = z.object({
   sequence: z.array(SoundGroupElementSchema)
 })
 
+/**
+ * The aliases editor's rows. Blank rows are fine (they're dropped on save), but an alias can only be
+ * given once per button.
+ */
+const AliasRowsSchema: z.ZodType<AliasRow[]> = z
+  .array(z.object({ alias: z.string(), name: z.string() }))
+  .superRefine((rows, ctx) => {
+    const seen = new Set<string>()
+    rows.forEach((row, index) => {
+      const alias = row.alias.trim()
+      if (alias === '') {
+        return
+      }
+      if (seen.has(alias)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `"${alias}" is already used on this button`,
+          path: [index, 'alias']
+        })
+      }
+      seen.add(alias)
+    })
+  })
+
 export const FormInputSchema: z.ZodType<FormInput, any> = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('group'),
-    request: CreateRequestSchema
+    request: CreateRequestSchema,
+    aliases: AliasRowsSchema
   }),
   z.object({
     type: z.literal('sequence'),
-    request: CreateSequenceSchema
+    request: CreateSequenceSchema,
+    aliases: AliasRowsSchema
   })
 ])

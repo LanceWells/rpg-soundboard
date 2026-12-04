@@ -113,7 +113,8 @@ export const GroupsAudioAPI: IGroups = {
       name: request.name,
       icon: request.icon,
       variant: request.variant,
-      tags: request.tags
+      tags: request.tags,
+      aliases: request.aliases
     }
 
     const newConfig = produce(AudioConfig.Config, (draft) => {
@@ -162,7 +163,8 @@ export const GroupsAudioAPI: IGroups = {
       name: request.name,
       sequence: newElements,
       variant: 'Sequence',
-      tags: request.tags
+      tags: request.tags,
+      aliases: request.aliases
     }
 
     const newConfig = produce(AudioConfig.Config, (draft) => {
@@ -218,7 +220,8 @@ export const GroupsAudioAPI: IGroups = {
       name: request.name,
       sequence: newElements,
       variant: 'Sequence',
-      tags: request.tags
+      tags: request.tags,
+      aliases: request.aliases
     }
 
     const newConfig = produce(AudioConfig.Config, (draft) => {
@@ -296,7 +299,8 @@ export const GroupsAudioAPI: IGroups = {
       name: request.name,
       icon: request.icon,
       variant: request.variant,
-      tags: request.tags
+      tags: request.tags,
+      aliases: request.aliases
     }
 
     const newConfig = produce(AudioConfig.Config, (draft) => {

@@ -114,6 +114,13 @@ export interface ISoundGroup {
   name: string
 
   /**
+   * The button's name under each alias, by alias name, e.g. `{ 'Game 1': 'Cool Button' }`. While an
+   * alias is selected, the board shows the button's name for it in place of {@link name}, if it has
+   * one. Missing on buttons that have never had an alias.
+   */
+  aliases?: Record<string, string>
+
+  /**
    * The icon that will be displayed as the button for the sound effect.
    */
   icon: SoundIcon

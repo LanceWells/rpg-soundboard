@@ -456,3 +456,68 @@ describe('GroupSlice', () => {
     })
   })
 })
+
+describe('GroupSlice aliases', () => {
+  const cool = makeGroup(makeGroupId(1), { name: 'Zap', aliases: { 'Game 1': 'Cool Button' } })
+  const plain = makeGroup(makeGroupId(2), { name: 'Mid' })
+
+  it('starts on Default', () => {
+    expect(createStore([cool, plain]).getState().selectedAlias).toBeNull()
+  })
+
+  it('collects every alias once, sorted', () => {
+    const store = createStore([
+      makeGroup(makeGroupId(1), { aliases: { 'Game 2': 'a', 'Game 1': 'b' } }),
+      makeGroup(makeGroupId(2)),
+      makeGroup(makeGroupId(3), { aliases: { 'Game 1': 'c', Campaign: 'd' } })
+    ])
+    expect(store.getState().getAliases()).toEqual(['Campaign', 'Game 1', 'Game 2'])
+  })
+
+  it('shows the name for the selected alias, falling back to the normal name', () => {
+    const store = createStore([cool, plain])
+    expect(store.getState().getDisplayName(cool)).toBe('Zap')
+
+    store.getState().setSelectedAlias('Game 1')
+    expect(store.getState().getDisplayName(cool)).toBe('Cool Button')
+    expect(store.getState().getDisplayName(plain)).toBe('Mid')
+  })
+
+  it('searches the selected alias names as well as the normal names', () => {
+    const store = createStore([cool, plain])
+    store.getState().setSelectedAlias('Game 1')
+
+    store.getState().searchForGroups('Cool Button', ['source'])
+    expect(store.getState().soughtGroups.map((g) => g.id)).toEqual([cool.id])
+
+    store.getState().searchForGroups('Zap', ['source'])
+    expect(store.getState().soughtGroups.map((g) => g.id)).toEqual([cool.id])
+  })
+
+  it('ignores alias names while on Default', () => {
+    const store = createStore([cool, plain])
+    store.getState().searchForGroups('Cool Button', ['source'])
+    expect(store.getState().soughtGroups).toEqual([])
+  })
+
+  it('sorts by the names the board shows', () => {
+    const store = createStore([cool, plain])
+    store.getState().setSorting({ type: 'name', order: 'asc' })
+    // Default: "Mid" < "Zap".
+    expect(store.getState().soughtGroups.map((g) => g.id)).toEqual([plain.id, cool.id])
+
+    // Game 1: "Cool Button" < "Mid".
+    store.getState().setSelectedAlias('Game 1')
+    expect(store.getState().soughtGroups.map((g) => g.id)).toEqual([cool.id, plain.id])
+  })
+
+  it('goes back to Default when no button has the selected alias anymore', () => {
+    const store = createStore([cool, plain])
+    store.getState().setSelectedAlias('Game 1')
+
+    store.setState({ groups: [{ ...cool, aliases: undefined }, plain] })
+    store.getState().updateSorting()
+
+    expect(store.getState().selectedAlias).toBeNull()
+  })
+})

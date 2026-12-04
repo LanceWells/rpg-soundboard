@@ -9,6 +9,9 @@ import { FormInputSchema } from './util/schema'
 import { SoundVariant } from '@renderer/utils/soundVariants'
 import { IconLookup } from '@renderer/components/icon/iconLookup'
 import { SequenceTimeline } from './components/timeline/sequenceTimeline'
+import { AliasInput } from './components/aliasInput'
+import { aliasesFromRows } from './util/default'
+import { produce } from 'immer'
 
 /**
  * Props for {@link CreateEditSoundForm}.
@@ -36,7 +39,13 @@ export function CreateEditSoundForm(props: CreateEditSoundFormProps) {
   })
 
   const onSubmit = (data: FormInput) => {
-    onSubmitParent(data)
+    // The rows become the button's aliases (trimmed, blank rows dropped). Always set, even to
+    // `undefined`, so removing every alias clears them.
+    onSubmitParent(
+      produce(data, (draft) => {
+        draft.request.aliases = aliasesFromRows(draft.aliases)
+      })
+    )
   }
 
   const { register, watch, setValue, formState } = methods
@@ -81,6 +90,10 @@ export function CreateEditSoundForm(props: CreateEditSoundFormProps) {
             required
             {...register('request.name')}
           />
+        </fieldset>
+        <fieldset className="fieldset">
+          <legend className="fieldset-legend">Aliases</legend>
+          <AliasInput />
         </fieldset>
         <fieldset className="fieldset">
           <legend className="fieldset-legend">Color</legend>

@@ -80,6 +80,16 @@ export interface GroupSlice {
   searchForGroups: (searchText: string, types: SoundGroupTypes[]) => void
   soughtGroups: ISoundGroup[]
   getTags: () => Set<string>
+  /**
+   * Every alias any button has, sorted. There's no separate list: an alias exists while at least
+   * one button has a name for it, like tags.
+   */
+  getAliases: () => string[]
+  /**
+   * The name the board shows for a group: its name for {@link selectedAlias} if it has one, else
+   * its own name.
+   */
+  getDisplayName: (group: Pick<ISoundGroup, 'name' | 'aliases'>) => string
   toggleVariantFilter: (variant: SoundVariants) => void
   setSorting: (sorting: SortVals | undefined) => void
   updateSorting: () => void
@@ -87,6 +97,12 @@ export interface GroupSlice {
   updatePinnedSearches: (newSearches: string[]) => Promise<void>
   searchText: string
   setSearchText: (newText: string, skipDebounce?: boolean) => void
+  /**
+   * The alias whose names the board shows, or `null` for the buttons' own names ("Default"). Not
+   * saved: every launch starts on Default.
+   */
+  selectedAlias: string | null
+  setSelectedAlias: (alias: string | null) => void
 }
 
 /**
@@ -122,6 +138,14 @@ export const createGroupSlice: StateCreator<GroupSlice & SoundSlice, [], [], Gro
   getTags() {
     const allTags = new Set(get().groups.flatMap<string>((g) => g.tags))
     return allTags
+  },
+  getAliases() {
+    const aliases = new Set(get().groups.flatMap((g) => Object.keys(g.aliases ?? {})))
+    return [...aliases].sort((a, b) => a.localeCompare(b))
+  },
+  getDisplayName(group) {
+    const alias = get().selectedAlias
+    return (alias !== null && group.aliases?.[alias]) || group.name
   },
   async addGroup(req) {
     const newGroup = await window.audio.Groups.Create(req)
@@ -250,13 +274,19 @@ export const createGroupSlice: StateCreator<GroupSlice & SoundSlice, [], [], Gro
     get().updateSorting()
   },
   updateSorting() {
+    // Back to Default if the selected alias was removed from the last button that had it.
+    if (get().selectedAlias !== null && !get().getAliases().includes(get().selectedAlias!)) {
+      set({ selectedAlias: null })
+    }
+    const { selectedAlias, getDisplayName } = get()
+
     const searchText = get().sorting.search
-    const soughtGroups = searchGroups(get().groups, searchText)
+    const soughtGroups = searchGroups(get().groups, searchText, selectedAlias)
 
     const sorting = get().sorting
     const filteredGroups = soughtGroups.filter(filterToVariants(sorting.soundTypes))
     const sortedGroups = sorting.sorting
-      ? filteredGroups.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type))
+      ? filteredGroups.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type, getDisplayName))
       : filteredGroups
 
     // Show any groups that are playing that aren't actively shown by the current search/filter
@@ -266,7 +296,9 @@ export const createGroupSlice: StateCreator<GroupSlice & SoundSlice, [], [], Gro
       (g) => get().playingGroups.includes(g.id) && !filteredGroupIDs.has(g.id)
     )
     const sortedPlayingGroups = sorting.sorting
-      ? playingGroupObjs.toSorted(sortGroups(sorting.sorting.order, sorting.sorting.type))
+      ? playingGroupObjs.toSorted(
+          sortGroups(sorting.sorting.order, sorting.sorting.type, getDisplayName)
+        )
       : playingGroupObjs
 
     const groupsToShow = [...sortedPlayingGroups, ...sortedGroups]
@@ -297,6 +329,11 @@ export const createGroupSlice: StateCreator<GroupSlice & SoundSlice, [], [], Gro
     } else {
       debouncedSearch(get, newText)
     }
+  },
+  selectedAlias: null,
+  setSelectedAlias(alias) {
+    set({ selectedAlias: alias })
+    get().updateSorting()
   }
 })
 
@@ -345,10 +382,12 @@ function filterToVariants(variants: SoundVariants[] | undefined): (group: ISound
 
 /**
  * Returns a comparator function for sorting groups by the given field and order.
+ * @param nameOf The name to sort a group by: the one the board shows ({@link GroupSlice.getDisplayName}).
  */
 function sortGroups(
   order: SortOrder,
-  type: SortType | undefined
+  type: SortType | undefined,
+  nameOf: (group: ISoundGroup) => string
 ): (a: ISoundGroup, b: ISoundGroup) => number {
   const moreVal = order === 'asc' ? -1 : 1
   const lessVal = order === 'asc' ? 1 : -1
@@ -356,8 +395,8 @@ function sortGroups(
   switch (type) {
     case 'name': {
       return (a, b) => {
-        const upperA = a.name.toUpperCase()
-        const upperB = b.name.toUpperCase()
+        const upperA = nameOf(a).toUpperCase()
+        const upperB = nameOf(b).toUpperCase()
         if (upperA > upperB) {
           return lessVal
         }
@@ -375,14 +414,20 @@ function sortGroups(
 
 /**
  * Performs a fuzzy search over `groups` by name, tags, and variant; returns all groups when the query is empty.
+ * While an alias is selected, also matches each group's name for that alias.
  */
-function searchGroups(groups: ISoundGroup[], searchText: string) {
+function searchGroups(groups: ISoundGroup[], searchText: string, alias: string | null) {
   if (searchText === '') {
     return groups
   }
 
   const fuseSearch = new fuse<ISoundGroup>(groups, {
-    keys: ['name', 'tags', 'variant'],
+    keys: [
+      'name',
+      'tags',
+      'variant',
+      { name: 'aliasName', getFn: (g) => (alias !== null && g.aliases?.[alias]) || '' }
+    ],
     threshold: 0.1
   })
 

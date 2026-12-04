@@ -27,6 +27,7 @@ export function Group(props: GroupBaseProps) {
   const setGroupToDelete = useAudioStore((store) => store.setGroupBeingDeletedID)
 
   const group = getGroup(id)
+  const name = useAudioStore((store) => store.getDisplayName(group))
   const nav = useNavigate()
 
   const { playGroup, previewGroup, stopGroup, isPlaying } = useAudioStore(
@@ -73,7 +74,7 @@ export function Group(props: GroupBaseProps) {
       <button
         style={
           {
-            '--hover-label': `"${group.name}"`
+            '--hover-label': `"${name}"`
           } as React.CSSProperties
         }
         onContextMenu={() => {
@@ -162,7 +163,7 @@ export function Group(props: GroupBaseProps) {
             line-clamp-2
           `}
           >
-            {group.name}
+            {name}
           </span>
         </div>
         <VariantTag

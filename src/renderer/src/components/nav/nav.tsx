@@ -8,9 +8,10 @@ import { Route as CharactersRoute } from '@renderer/routes/characters'
 import { Playback } from '../playback/playback'
 import { SearchBox } from '../search/search'
 import { SearchPins } from '../search/pins'
+import { AliasSelect } from './aliasSelect'
 
 /**
- * Sidebar navigation panel containing the app header, hero image, route links, playback widget, pinned searches, and search box.
+ * Sidebar navigation panel containing the app header, hero image, alias picker, route links, playback widget, pinned searches, and search box.
  */
 export function Nav() {
   return (
@@ -21,8 +22,8 @@ export function Nav() {
       shop-wall
       grid
       h-dvh
-      [grid-template-areas:"header"_"hero"_"navbuttons"_"playback"_"pins"_"search"]
-      grid-rows-[min-content_min-content_1fr_min-content_min-content_min-content]
+      [grid-template-areas:"header"_"hero"_"aliases"_"navbuttons"_"playback"_"pins"_"search"]
+      grid-rows-[min-content_min-content_min-content_1fr_min-content_min-content_min-content]
     `}
     >
       <h1
@@ -35,6 +36,7 @@ export function Nav() {
         RPG Soundboard
       </h1>
       <img src={TownHero} />
+      <AliasSelect />
       <ul className="list-disc">
         <li>
           <Link to={BoardRoute.fullPath}>Board</Link>

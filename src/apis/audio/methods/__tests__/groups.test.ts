@@ -783,3 +783,77 @@ describe('GroupsAudioAPI.UpdatePinnedSearches', () => {
     expect(mockState.config.pinnedSearches).toEqual([])
   })
 })
+
+// ---------------------------------------------------------------------------
+// Aliases
+// ---------------------------------------------------------------------------
+
+describe('GroupsAudioAPI aliases', () => {
+  const aliases = { 'Game 1': 'Cool Button', 'Game 2': 'Other Button' }
+
+  it('keeps aliases when creating a source group', () => {
+    const { group } = GroupsAudioAPI.Create({
+      name: 'Combat',
+      icon: baseIcon,
+      variant: 'Default',
+      tags: [],
+      effects: [],
+      type: 'source',
+      aliases
+    })
+
+    expect(group.aliases).toEqual(aliases)
+    expect(mockState.config.Groups[0].aliases).toEqual(aliases)
+  })
+
+  it('replaces aliases when updating a source group', () => {
+    mockState.config.Groups.push(makeSourceGroup('grp-1-2-3-4-5', { aliases: { Old: 'Gone' } }))
+
+    const { group } = GroupsAudioAPI.Update({
+      groupID: 'grp-1-2-3-4-5' as any,
+      name: 'Test Group',
+      icon: baseIcon,
+      variant: 'Default',
+      tags: [],
+      effects: [],
+      type: 'source',
+      aliases
+    })
+
+    expect(group.aliases).toEqual(aliases)
+  })
+
+  it('keeps aliases when creating and updating a sequence', () => {
+    const { sequence } = GroupsAudioAPI.CreateSequence({
+      name: 'Intro',
+      icon: baseIcon,
+      tags: [],
+      sequence: [],
+      aliases
+    })
+    expect(sequence.aliases).toEqual(aliases)
+
+    const { sequence: updated } = GroupsAudioAPI.UpdateSequence({
+      groupID: sequence.id,
+      name: 'Intro',
+      icon: baseIcon,
+      tags: [],
+      sequence: [],
+      aliases: { 'Game 1': 'Opening' }
+    })
+    expect(updated.aliases).toEqual({ 'Game 1': 'Opening' })
+  })
+
+  it('leaves groups without aliases as they were', () => {
+    const { group } = GroupsAudioAPI.Create({
+      name: 'Combat',
+      icon: baseIcon,
+      variant: 'Default',
+      tags: [],
+      effects: [],
+      type: 'source'
+    })
+
+    expect(group.aliases).toBeUndefined()
+  })
+})
