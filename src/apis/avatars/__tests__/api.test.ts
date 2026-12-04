@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import type { AvatarsStorageStructureV1 } from '../types'
+import type { AvatarsStorageStructureV1 } from '../config'
 
 const mockState = vi.hoisted<{ config: AvatarsStorageStructureV1; appData: string }>(() => ({
   config: { characters: [], mic: { deviceId: null, thresholdDb: -45, attackMs: 250 }, version: 1 },
@@ -10,6 +10,7 @@ const mockState = vi.hoisted<{ config: AvatarsStorageStructureV1; appData: strin
 }))
 
 vi.mock('../config', () => ({
+  DefaultMicSettings: { deviceId: null, thresholdDb: -45, attackMs: 250 },
   AvatarsConfig: {
     get Config() {
       return mockState.config

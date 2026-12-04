@@ -3,7 +3,7 @@ import { createReadStream } from 'fs'
 import { stat } from 'fs/promises'
 import { extname } from 'path'
 import { AvatarImageTypes, avatarsApi, characterImagePath } from '../../apis/avatars/api'
-import { AvatarSlot, Character } from '../../apis/avatars/types'
+import type { AvatarSlot, Character } from '../../apis/avatars/types'
 import { servePages } from './pages'
 
 /**

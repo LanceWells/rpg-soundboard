@@ -1,9 +1,9 @@
 import type { SettingsStorageStructureV1 } from './structure/v1'
-import type { ISettingsApi } from './api'
 import type { MoveSoundsProgress } from './types/moveSounds'
 
 /**
- * The renderer-facing view of {@link ISettingsApi}, exposed on `window.settings` by the preload
+ * The renderer-facing view of `ISettingsApi` (in `./api`, which isn't imported here: that would pull
+ * main-process code into the renderer's project), exposed on `window.settings` by the preload
  * `contextBridge`. Both `FetchSettings`/`UpdateSettings` cross the `ipcRenderer.invoke` boundary,
  * so both return a `Promise` regardless of whether the main-process implementation needs to await
  * anything.

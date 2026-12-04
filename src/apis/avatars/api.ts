@@ -2,19 +2,20 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, rm } from 'node:fs/promises'
 import { GetAppDataPath } from '../../utils/paths'
-import { AvatarsConfig } from './config'
-import {
-  AvatarSlots,
+import { AvatarsConfig, DefaultMicSettings } from './config'
+import type {
+  AvatarSlot,
   AvatarsState,
   Character,
   CharacterID,
   CreateCharacterRequest,
-  DefaultMicSettings,
   DeleteCharacterRequest,
   MicSettings,
   RenameCharacterRequest,
   SetCharacterImageRequest
 } from './types'
+
+const AvatarSlots: readonly AvatarSlot[] = ['closed', 'open', 'closedBlink', 'openBlink']
 
 /**
  * The image types a character can use, with the content type each is served as.

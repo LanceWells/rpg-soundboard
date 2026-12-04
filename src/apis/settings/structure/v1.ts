@@ -1,4 +1,4 @@
-import { IMigratableConfig } from '../../../utils/migratableConfigStorage'
+import type { IMigratableConfig } from '../../../utils/migratableConfig'
 
 export type SettingsStorageStructureV1 = IMigratableConfig & {
   audioStorageFolder: string

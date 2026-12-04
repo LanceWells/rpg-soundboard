@@ -1,4 +1,7 @@
-import { IMigratableConfig } from '../../utils/migratableConfigStorage'
+/**
+ * The avatar types shared with the renderer. A declaration file, like the audio types, so the
+ * renderer's project can import them without pulling in main-process code.
+ */
 
 /**
  * Identifies a character, e.g. `chr-1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`.
@@ -10,8 +13,6 @@ export type CharacterID = `chr-${string}`
  */
 export type AvatarSlot = 'closed' | 'open' | 'closedBlink' | 'openBlink'
 
-export const AvatarSlots: readonly AvatarSlot[] = ['closed', 'open', 'closedBlink', 'openBlink']
-
 /**
  * A character shown in an OBS overlay.
  */
@@ -20,7 +21,7 @@ export type Character = {
   name: string
   /**
    * The file name of each image the character has, inside its folder under `<AppData>/avatars/`.
-   * Missing slots fall back to another image (see `imageForFrame` in the renderer).
+   * Missing slots fall back to another image (see `slotForFrame` in the renderer).
    */
   images: Partial<Record<AvatarSlot, string>>
 }
@@ -42,13 +43,6 @@ export type MicSettings = {
    * pops and clicks, at the cost of the mouth opening that much later.
    */
   attackMs: number
-}
-
-export const DefaultMicSettings: MicSettings = { deviceId: null, thresholdDb: -45, attackMs: 250 }
-
-export type AvatarsStorageStructureV1 = IMigratableConfig & {
-  characters: Character[]
-  mic: MicSettings
 }
 
 /**

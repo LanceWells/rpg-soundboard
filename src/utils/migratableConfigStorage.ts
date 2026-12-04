@@ -1,8 +1,7 @@
 import { ConfigStorage } from './configStorage'
+import type { IMigratableConfig } from './migratableConfig'
 
-export interface IMigratableConfig {
-  version?: number
-}
+export type { IMigratableConfig }
 
 export type MigrationFn<TIn = unknown, TOut = unknown> = (config: TIn) => TOut
 
