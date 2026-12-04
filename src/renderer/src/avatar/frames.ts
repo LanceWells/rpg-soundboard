@@ -30,6 +30,13 @@ export function frameFor(isTalking: boolean, isBlinking: boolean): AvatarFrame {
 }
 
 /**
+ * Whether a frame is one where the character is talking (mouth open), blinking or not.
+ */
+export function isTalkingFrame(frame: AvatarFrame): boolean {
+  return frame === 'open' || frame === 'openBlink'
+}
+
+/**
  * What to show when a character is missing the image for a frame, best first. A missing blink falls
  * back to the same mouth without one, so a character only needs its "mouth closed" image. Every
  * list ends with every slot, so a character with any image at all always shows something.

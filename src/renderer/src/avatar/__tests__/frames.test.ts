@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import type { Character } from 'src/apis/avatars/types'
-import { AvatarServerOrigin, characterImageUrls, frameFor, slotForFrame } from '../frames'
+import {
+  AvatarServerOrigin,
+  characterImageUrls,
+  frameFor,
+  isTalkingFrame,
+  slotForFrame
+} from '../frames'
 
 describe('frameFor', () => {
   it('combines talking and blinking', () => {
@@ -48,5 +54,14 @@ describe('characterImageUrls', () => {
     expect(characterImageUrls(character)).toEqual({
       open: `${AvatarServerOrigin}/avatar-images/chr-1/open-1.png`
     })
+  })
+})
+
+describe('isTalkingFrame', () => {
+  it('is true for the mouth-open frames, blinking or not', () => {
+    expect(isTalkingFrame('open')).toBe(true)
+    expect(isTalkingFrame('openBlink')).toBe(true)
+    expect(isTalkingFrame('closed')).toBe(false)
+    expect(isTalkingFrame('closedBlink')).toBe(false)
   })
 })
