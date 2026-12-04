@@ -61,4 +61,5 @@ Tests use **Vitest** with two projects (defined in `vitest.config.ts`):
 - **IDs** use branded string types (e.g., `GroupID`, `SequenceElementID`) prefixed with their type: `grp-<uuid>`, `seq-<uuid>`.
 - **Effect file names** inside a group directory are sequential integers: `1.mp3`, `2.mp3`, etc.
 - **Empty props types** (`type FooProps = {}`) should not be created — remove them along with unused `props` parameters.
+- **Types the renderer imports from `src/apis/` or `src/utils/` live in `.d.ts` files** (e.g. `src/apis/audio/types/*.d.ts`, `src/apis/avatars/types.d.ts`), imported with `import type`. The web tsconfig is `composite`, so importing a plain `.ts` file from there is an error (TS6307) in both the editor and `npm run typecheck`; values such as defaults stay main-process-side.
 - **Exported symbols** in `src/apis/` that appear unused may be consumed via the `window.audio` bridge — check the preload and `audioApi.ts` before removing them.

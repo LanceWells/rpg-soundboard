@@ -19,7 +19,7 @@ export type FileSelectInputProps = {
 }
 
 /**
- * File input that appends the selected audio file to the form's effects field array.
+ * File input that appends the selected audio files to the form's effects field array.
  */
 export function FileSelectInput(props: FileSelectInputProps) {
   const { error, className } = props
@@ -29,26 +29,33 @@ export function FileSelectInput(props: FileSelectInputProps) {
     name: 'request.effects'
   })
 
-  const onAddFile: ChangeEventHandler<HTMLInputElement> = (e) => {
-    if (!e.target.files || e.target.files.length === 0) {
+  const onAddFiles: ChangeEventHandler<HTMLInputElement> = (e) => {
+    const files = Array.from(e.target.files ?? [])
+    // Cleared, so the input doesn't keep showing what was last added (the list below shows what's
+    // been added), and choosing the same file again still counts as a change.
+    e.target.value = ''
+    if (files.length === 0) {
       return
     }
 
-    const newFile = e.target.files.item(0)!
-    const newPath = window.electronApi.getFilePath(newFile)
-
-    effects.append({
-      path: newPath,
-      volume: 100,
-      name: newFile.name
-    } as SoundEffectEditableFields)
+    effects.append(
+      files.map(
+        (file) =>
+          ({
+            path: window.electronApi.getFilePath(file),
+            volume: 100,
+            name: file.name
+          }) as SoundEffectEditableFields
+      )
+    )
   }
 
   return (
     <input
       ref={fileInputRef}
       type="file"
-      onChange={onAddFile}
+      multiple
+      onChange={onAddFiles}
       accept="audio/*"
       className={twMerge(
         `
